@@ -2,7 +2,7 @@
 
 Nhóm sinh viên thực hiện:
 - **Trần Quang Minh (B2304069)**: FA Engine, Máy ATM, Pattern Matching, Báo cáo LaTeX.
-- **Hân**: Đèn giao thông, Máy bán hàng tự động, Slide báo cáo.
+- **Trần Ngọc Hân (B2308355)**: Đèn giao thông, Máy bán hàng tự động, Slide báo cáo.
 
 ---
 
@@ -30,9 +30,9 @@ python src/main.py
 
 ## 3. Cách chạy kiểm thử (Unit Test)
 
-Chạy bộ test tự động kiểm tra logic FA Engine, ATM Moore Machine và Pattern Search:
+Chạy toàn bộ bộ test tự động kiểm tra logic FA Engine, ATM Moore Machine, Pattern Search (Minh) và Đèn giao thông, Máy bán hàng, 8 màn hình GUI (Hân):
 ```bash
-python -m unittest project/tests/test_minh_modules.py
+python -m unittest project/tests/test_minh_modules.py project/tests/test_han_modules.py -v
 ```
 
 ---

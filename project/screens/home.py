@@ -67,7 +67,7 @@ class HomeScreen(ttk.Frame):
         info_bar.pack(anchor="w")
         tk.Label(
             info_bar,
-            text="Sinh viên thực hiện: Trần Quang Minh (B2304069) & Hân  |  Python 3 & Tkinter GUI Engine",
+            text="Sinh viên thực hiện: Trần Quang Minh (B2304069) & Trần Ngọc Hân (B2308355)  |  Python 3 & Tkinter GUI Engine",
             font=("Segoe UI", 9, "bold"),
             fg="#38bdf8",
             bg="#334155",
@@ -134,7 +134,7 @@ class HomeScreen(ttk.Frame):
 
         apps_info = [
             {
-                "title": "🚦 ỨNG DỤNG 1: ĐÈN GIAO THÔNG (TRAFFIC LIGHT)",
+                "title": " ỨNG DỤNG 1: ĐÈN GIAO THÔNG (TRAFFIC LIGHT)",
                 "model": "DFA tuần tự 4 pha (Bắc-Nam & Đông-Tây) + Chế độ khẩn cấp",
                 "screens": "• Màn 2: Mô phỏng đồ họa ngã tư & Canvas sơ đồ chuyển trạng thái DFA\n• Màn 3: Bảng chuyển trạng thái chi tiết, Step mode & Log sự kiện",
                 "target_screen_1": 1,  # Index 1 = Màn 2
@@ -145,7 +145,7 @@ class HomeScreen(ttk.Frame):
                 "border": "#3b82f6",
             },
             {
-                "title": "💳 ỨNG DỤNG 2: MÁY ATM (AUTOMATED TELLER MACHINE)",
+                "title": " ỨNG DỤNG 2: MÁY ATM (AUTOMATED TELLER MACHINE)",
                 "model": "Moore Machine với hàm xuất Output theo trạng thái",
                 "screens": "• Màn 4: Giả lập màn hình ATM, bàn phím PIN pad, khe cắm thẻ & nhả tiền\n• Màn 5: Sơ đồ Moore Machine & Bộ 4 Test Cases tự động (Khóa thẻ sai PIN 3 lần)",
                 "target_screen_1": 3,  # Index 3 = Màn 4
@@ -156,7 +156,7 @@ class HomeScreen(ttk.Frame):
                 "border": "#22c55e",
             },
             {
-                "title": "🥤 ỨNG DỤNG 3: MÁY BÁN HÀNG TỰ ĐỘNG (VENDING MACHINE)",
+                "title": " ỨNG DỤNG 3: MÁY BÁN HÀNG TỰ ĐỘNG (VENDING MACHINE)",
                 "model": "DFA quản lý số dư tích lũy, xuất hàng và thuật toán trả tiền thừa",
                 "screens": "• Màn 6: Tủ bán nước tương tác (Aquafina, Coca, Red Bull, Highlands)\n• Nạp tiền mệnh giá 5k, 10k, 20k, khay nhận hàng và bảng theo dõi trạng thái DFA",
                 "target_screen_1": 5,  # Index 5 = Màn 6
@@ -167,7 +167,7 @@ class HomeScreen(ttk.Frame):
                 "border": "#f59e0b",
             },
             {
-                "title": "🔍 ỨNG DỤNG 4: TÌM KIẾM CHUỖI & NFA -> DFA CONVERSION",
+                "title": " ỨNG DỤNG 4: TÌM KIẾM CHUỖI & NFA -> DFA CONVERSION",
                 "model": "NFA Pattern Matching & Thuật toán Subset Construction",
                 "screens": "• Màn 7: NFA tìm kiếm chuỗi mẫu trong văn bản, highlight kết quả theo bước\n• Màn 8: Trực quan hóa thuật toán chuyển NFA sang DFA (bảng tập hợp trạng thái)",
                 "target_screen_1": 6,  # Index 6 = Màn 7
