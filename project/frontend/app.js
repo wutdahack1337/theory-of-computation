@@ -469,16 +469,6 @@ function renderTab3() {
     "Lưu cấu hình (sinh lại δ, λ)"
   );
 
-  const restockAllBtn = el(
-    "button",
-    {
-      type: "button",
-      className: "btn btn-secondary",
-      onClick: () => runAction(() => postRestock("ALL", 5)),
-    },
-    "Nạp đầy kho (+5 tất cả)"
-  );
-
   const factoryBtn = el(
     "button",
     {
@@ -523,7 +513,7 @@ function renderTab3() {
         el("tbody", {}, ...productInputs.map((item) => item.row))
       )
     ),
-    el("div", { className: "coin-row" }, saveBtn, restockAllBtn, factoryBtn)
+    el("div", { className: "coin-row" }, saveBtn, factoryBtn)
   );
 
   container.replaceChildren(card);
