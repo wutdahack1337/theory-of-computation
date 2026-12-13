@@ -35,7 +35,7 @@ def _assert_all_invariants(vm: VendingMachine) -> None:
     # 3. Đồng bộ trạng thái Mealy và số dư (State-Balance Sync)
     assert state["current_state"] == f"{balance // 1000}k"
     assert 0 <= balance <= max_balance
-    assert balance % 5000 == 0
+    assert balance % 10000 == 0
     assert table["current_state"] == state["current_state"]
 
     # 4. Đồng bộ tồn kho bằng 0 với hàm chuyển OUT_OF_STOCK
@@ -56,17 +56,17 @@ def test_type_b_excess_money_keeps_remainder_and_refunds():
     assert r1["next_state"] == "20k"
     assert r1["output"]["code"] == "COIN_ACCEPTED"
 
-    r2 = vm.step("BUY_COFFEE")
-    assert r2["next_state"] == "5k"
+    r2 = vm.step("BUY_AQUAFINA")
+    assert r2["next_state"] == "10k"
     assert r2["output"]["code"] == "DISPENSE"
-    assert r2["output"]["dispensed_product"] == "COFFEE"
-    assert r2["output"]["remaining_balance"] == 5000
-    assert vm.get_state()["balance"] == 5000
+    assert r2["output"]["dispensed_product"] == "AQUAFINA"
+    assert r2["output"]["remaining_balance"] == 10000
+    assert vm.get_state()["balance"] == 10000
 
     r3 = vm.step("REFUND")
     assert r3["next_state"] == "0k"
     assert r3["output"]["code"] == "REFUNDED"
-    assert r3["output"]["refunded_amount"] == 5000
+    assert r3["output"]["refunded_amount"] == 10000
     assert vm.get_state()["balance"] == 0
     _assert_all_invariants(vm)
 
@@ -101,7 +101,7 @@ def test_mid_sequence_stock_exhaustion_and_dry_run_isolation():
     dry = vm.run_sequence(seq, reset_first=True, dry_run=True)
     assert dry["steps"][2]["output"]["code"] == "DISPENSE"
     assert dry["steps"][3]["output"]["code"] == "OUT_OF_STOCK"
-    assert dry["final_state"] == "25k"
+    assert dry["final_state"] == "20k"
     assert dry["all_accepted_operations"] is False
 
     # Máy thật không bị thay đổi sau dry_run
@@ -134,7 +134,7 @@ def test_run_sequence_empty_and_invalid_symbol_no_mutation():
     assert vm.get_state()["balance"] == 10000
 
     with pytest.raises(ValueError):
-        vm.run_sequence(["COIN_5K", "BOGUS"], reset_first=True)
+        vm.run_sequence(["COIN_10K", "BOGUS"], reset_first=True)
 
     st = vm.get_state()
     assert st["balance"] == 10000
@@ -151,18 +151,18 @@ def test_update_config_validation_rejects_bad_configs_without_mutation():
     base = default_machine_config()
     bad_configs = [
         # Tắt toàn bộ sản phẩm
-        MachineConfig(50000, [5000, 10000], [ProductConfig(p.code, p.name, p.price, p.stock, False) for p in base.products]),
-        # max_balance quá nhỏ hoặc không chia hết 5000
-        MachineConfig(15000, [5000], base.products),
-        MachineConfig(32000, [5000], base.products),
+        MachineConfig(50000, [10000, 20000], [ProductConfig(p.code, p.name, p.price, p.stock, False) for p in base.products]),
+        # max_balance quá nhỏ hoặc không chia hết 10000
+        MachineConfig(10000, [10000], base.products),
+        MachineConfig(35000, [10000], base.products),
         # Có sản phẩm giá vượt max_balance
-        MachineConfig(20000, [5000], [ProductConfig("COFFEE", "Cà phê", 25000, 2, True)]),
-        # Mệnh giá rỗng hoặc ngoài danh sách cho phép
+        MachineConfig(20000, [10000], [ProductConfig("REDBULL", "Red Bull", 30000, 2, True)]),
+        # Mệnh giá rỗng hoặc ngoài danh sách cho phép (kể cả 5k đã bỏ)
         MachineConfig(50000, [], base.products),
-        MachineConfig(50000, [1000, 5000], base.products),
+        MachineConfig(50000, [5000, 10000], base.products),
         # Tồn kho âm hoặc tên rỗng
-        MachineConfig(50000, [5000], [ProductConfig("AQUAFINA", "Nước suối", 5000, -1, True)]),
-        MachineConfig(50000, [5000], [ProductConfig("AQUAFINA", "   ", 5000, 1, True)]),
+        MachineConfig(50000, [10000], [ProductConfig("AQUAFINA", "Nước suối", 10000, -1, True)]),
+        MachineConfig(50000, [10000], [ProductConfig("AQUAFINA", "   ", 10000, 1, True)]),
     ]
 
     for bad in bad_configs:
@@ -179,20 +179,20 @@ def test_restock_validation_and_recovery_while_balance_positive():
         for p in cfg.products
     ]
     vm.update_config(cfg)
-    vm.step("COIN_5K")
+    vm.step("COIN_10K")
 
     with pytest.raises(ValueError):
         vm.restock("AQUAFINA", -1)
     with pytest.raises(ValueError):
         vm.restock("UNKNOWN", 2)
-    assert vm.get_state()["balance"] == 5000
+    assert vm.get_state()["balance"] == 10000
 
     res = vm.restock("AQUAFINA", 3)
-    assert res["balance"] == 5000
-    assert res["current_state"] == "5k"
+    assert res["balance"] == 10000
+    assert res["current_state"] == "10k"
     table = {r["state"]: r["cells"] for r in vm.get_table()["rows"]}
-    assert table["5k"]["BUY_AQUAFINA"]["output"]["code"] == "DISPENSE"
-    assert table["5k"]["BUY_AQUAFINA"]["next_state"] == "0k"
+    assert table["10k"]["BUY_AQUAFINA"]["output"]["code"] == "DISPENSE"
+    assert table["10k"]["BUY_AQUAFINA"]["next_state"] == "0k"
 
     res_all = vm.restock("ALL", 2)
     aqua = next(p for p in res_all["products"] if p["code"] == "AQUAFINA")
@@ -202,10 +202,11 @@ def test_restock_validation_and_recovery_while_balance_positive():
 
 def test_all_seven_scenarios_load_and_run_cleanly():
     vm = VendingMachine()
+    assert vm.get_state()["automaton_meta"]["states"] == ["0k", "10k", "20k", "30k", "40k", "50k"]
     custom = MachineConfig(
         max_balance=30000,
-        denominations=[5000],
-        products=[ProductConfig("AQUAFINA", "Nước lọc", 5000, 1, True)],
+        denominations=[10000],
+        products=[ProductConfig("AQUAFINA", "Nước lọc", 10000, 1, True)],
     )
     vm.update_config(custom)
 
@@ -221,7 +222,7 @@ def test_all_seven_scenarios_load_and_run_cleanly():
         _assert_all_invariants(vm)
 
     assert results_by_id["exact_purchase"]["final_state"] == "0k"
-    assert results_by_id["excess_money"]["steps"][1]["next_state"] == "5k"
+    assert results_by_id["excess_money"]["steps"][1]["next_state"] == "10k"
     assert results_by_id["excess_money"]["final_state"] == "0k"
     assert results_by_id["multi_purchase"]["final_state"] == "0k"
     assert results_by_id["insufficient_funds"]["steps"][1]["output"]["code"] == "INSUFFICIENT_FUNDS"
@@ -264,14 +265,14 @@ def test_property_fuzz_all_invariants_across_250_sequences():
                 vm.reset(factory_reset=rng.choice([False, True]))
             elif op == "config":
                 max_b = rng.choice([20000, 30000, 50000, 80000, 100000])
-                denoms = rng.sample([5000, 10000, 20000], k=rng.randint(1, 3))
+                denoms = rng.sample([10000, 20000], k=rng.randint(1, 2))
                 prods = []
                 base_prods = default_machine_config().products
                 enabled_mask = [rng.choice([True, False]) for _ in base_prods]
                 if not any(enabled_mask):
                     enabled_mask[0] = True
                 for p, en in zip(base_prods, enabled_mask):
-                    price = rng.randrange(5000, max_b + 1, 5000)
+                    price = rng.randrange(10000, max_b + 1, 10000)
                     prods.append(ProductConfig(p.code, p.name, price, rng.randint(0, 5), en))
                 vm.update_config(MachineConfig(max_b, sorted(denoms), prods))
             elif op == "scenario":

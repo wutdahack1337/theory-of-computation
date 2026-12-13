@@ -8,8 +8,8 @@ from typing import Any
 
 from backend.mealy import MealyMachine, MealyOutput
 
-STEP_UNIT = 5000
-ALLOWED_DENOMINATIONS = (5000, 10000, 20000)
+STEP_UNIT = 10000
+ALLOWED_DENOMINATIONS = (10000, 20000)
 MIN_MAX_BALANCE = 20000
 MAX_MAX_BALANCE = 100000
 DEFAULT_MAX_BALANCE = 50000
@@ -96,12 +96,12 @@ def default_machine_config() -> MachineConfig:
     """Trả về cấu hình chuẩn mặc định của máy bán hàng."""
     return MachineConfig(
         max_balance=DEFAULT_MAX_BALANCE,
-        denominations=[5000, 10000, 20000],
+        denominations=[10000, 20000],
         products=[
-            ProductConfig("AQUAFINA", "Nước suối Aquafina", 5000, 5, True),
+            ProductConfig("AQUAFINA", "Nước suối Aquafina", 10000, 5, True),
             ProductConfig("COCA", "Coca-Cola Zero", 10000, 5, True),
-            ProductConfig("REDBULL", "Red Bull", 20000, 3, True),
-            ProductConfig("COFFEE", "Cà phê sữa", 15000, 2, True),
+            ProductConfig("REDBULL", "Red Bull", 30000, 3, True),
+            ProductConfig("COFFEE", "Cà phê sữa", 20000, 2, True),
         ],
     )
 
@@ -118,26 +118,26 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ScenarioPreset(
         id="excess_money",
         title="2. Mua thành công khi dư tiền",
-        description="Nạp 20.000đ, mua Cà phê sữa 15.000đ còn dư 5.000đ ở trạng thái 5k, sau đó hoàn tiền.",
+        description="Nạp 20.000đ, mua Nước suối Aquafina 10.000đ còn dư 10.000đ ở trạng thái 10k, sau đó hoàn tiền.",
         stock_overrides={},
-        symbols=["COIN_20K", "BUY_COFFEE", "REFUND"],
-        expected_highlight="Giữ lại 5k sau khi nhả hàng, bấm REFUND mới trả 5.000đ về 0k.",
+        symbols=["COIN_20K", "BUY_AQUAFINA", "REFUND"],
+        expected_highlight="Giữ lại 10k sau khi nhả hàng, bấm REFUND mới trả 10.000đ về 0k.",
     ),
     ScenarioPreset(
         id="multi_purchase",
         title="3. Mua nhiều món liên tiếp từ 1 lần nạp",
-        description="Nạp 20.000đ rồi mua lần lượt Coca-Cola Zero (10k) và Aquafina (5k), hoàn lại 5k còn thừa.",
+        description="Nạp 30.000đ (20k + 10k) rồi mua lần lượt Coca-Cola Zero (10k) và Aquafina (10k), hoàn lại 10k còn thừa.",
         stock_overrides={},
-        symbols=["COIN_20K", "BUY_COCA", "BUY_AQUAFINA", "REFUND"],
-        expected_highlight="Chuyển liên tiếp 0k → 20k → 10k → 5k → 0k.",
+        symbols=["COIN_20K", "COIN_10K", "BUY_COCA", "BUY_AQUAFINA", "REFUND"],
+        expected_highlight="Chuyển liên tiếp 0k → 20k → 30k → 20k → 10k → 0k.",
     ),
     ScenarioPreset(
         id="insufficient_funds",
         title="4. Thiếu tiền khi chọn sản phẩm",
-        description="Nạp 5.000đ nhưng bấm mua Red Bull giá 20.000đ.",
+        description="Nạp 10.000đ nhưng bấm mua Red Bull giá 30.000đ.",
         stock_overrides={},
-        symbols=["COIN_5K", "BUY_REDBULL"],
-        expected_highlight="Giữ nguyên trạng thái 5k và báo thiếu 15.000đ.",
+        symbols=["COIN_10K", "BUY_REDBULL"],
+        expected_highlight="Giữ nguyên trạng thái 10k và báo thiếu 20.000đ.",
     ),
     ScenarioPreset(
         id="out_of_stock",
@@ -158,9 +158,9 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ScenarioPreset(
         id="refund_cases",
         title="7. Hoàn tiền lúc 0k và lúc có số dư",
-        description="Bấm hoàn tiền khi chưa nạp xu (0k), sau đó nạp 5k rồi hoàn tiền.",
+        description="Bấm hoàn tiền khi chưa nạp xu (0k), sau đó nạp 10k rồi hoàn tiền.",
         stock_overrides={},
-        symbols=["REFUND", "COIN_5K", "REFUND"],
+        symbols=["REFUND", "COIN_10K", "REFUND"],
         expected_highlight="Phân biệt đầu ra NO_BALANCE_TO_REFUND và REFUNDED.",
     ),
 ]
@@ -181,7 +181,7 @@ def _validate_config(config: MachineConfig) -> MachineConfig:
         raise ValueError("Phải chọn ít nhất 1 mệnh giá hợp lệ và không được trùng lặp.")
     for denom in config.denominations:
         if isinstance(denom, bool) or denom not in ALLOWED_DENOMINATIONS:
-            raise ValueError(f"Mệnh giá {denom!r} không được hỗ trợ (chỉ nhận 5k, 10k, 20k).")
+            raise ValueError(f"Mệnh giá {denom!r} không được hỗ trợ (chỉ nhận 10k, 20k).")
 
     if not config.products:
         raise ValueError("Danh sách sản phẩm không được rỗng.")

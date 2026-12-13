@@ -229,8 +229,8 @@ function renderTab1() {
     el(
       "ul",
       {},
-      el("li", {}, "Tập trạng thái Q: các mức số dư hiện có trong máy (mặc định 0k, 5k, ..., 50k; q₀ = 0k)."),
-      el("li", {}, "Bảng chữ cái vào Σ: các thao tác nạp tiền (COIN_5K, COIN_10K, COIN_20K), mua hàng (BUY_*) và hoàn tiền (REFUND)."),
+      el("li", {}, "Tập trạng thái Q: các mức số dư hiện có trong máy (mặc định 0k, 10k, ..., 50k; q₀ = 0k)."),
+      el("li", {}, "Bảng chữ cái vào Σ: các thao tác nạp tiền (COIN_10K, COIN_20K), mua hàng (BUY_*) và hoàn tiền (REFUND)."),
       el("li", {}, "Hàm chuyển δ(q, σ) và hàm xuất λ(q, σ): phụ thuộc đồng thời vào số dư hiện tại, giá món và tồn kho.")
     )
   );
@@ -382,11 +382,11 @@ function renderTab3() {
     type: "number",
     min: "20000",
     max: "100000",
-    step: "5000",
+    step: "10000",
     value: String(st.max_balance),
   });
 
-  const denomBoxes = [5000, 10000, 20000].map((d) => {
+  const denomBoxes = [10000, 20000].map((d) => {
     const cb = el("input", {
       type: "checkbox",
       value: String(d),
@@ -401,7 +401,7 @@ function renderTab3() {
 
   const productInputs = st.products.map((p) => {
     const nameIn = el("input", { type: "text", value: p.name });
-    const priceIn = el("input", { type: "number", min: "5000", step: "5000", value: String(p.price), style: "width:90px" });
+    const priceIn = el("input", { type: "number", min: "10000", step: "10000", value: String(p.price), style: "width:90px" });
     const stockIn = el("input", { type: "number", min: "0", step: "1", value: String(p.stock), style: "width:70px" });
     const enabledIn = el("input", { type: "checkbox", checked: p.enabled });
     const plusBtn = el(
@@ -492,7 +492,7 @@ function renderTab3() {
     el(
       "div",
       { style: "margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center;" },
-      el("label", {}, "Hạn mức tối đa (bội 5.000đ): ", maxBalanceInput),
+      el("label", {}, "Hạn mức tối đa (bội 10.000đ): ", maxBalanceInput),
       el("div", {}, el("strong", {}, "Mệnh giá nhận: "), ...denomBoxes.map((b) => b.label))
     ),
     el(
@@ -716,9 +716,9 @@ function renderTab6() {
     id: "tab6-seq-input",
     rows: "2",
     style: "width: 100%;",
-    placeholder: "Ví dụ: COIN_10K, COIN_10K, BUY_COFFEE, REFUND",
+    placeholder: "Ví dụ: COIN_20K, BUY_AQUAFINA, REFUND",
   });
-  seqInput.value = ui.tab6.rawText ?? "COIN_20K, BUY_COFFEE, REFUND";
+  seqInput.value = ui.tab6.rawText ?? "COIN_20K, BUY_AQUAFINA, REFUND";
   seqInput.addEventListener("input", () => {
     ui.tab6.rawText = seqInput.value;
   });

@@ -61,7 +61,7 @@ def test_api_run_sequence_dry_run_empty_and_invalid():
     dry_json = dry.json()
     assert dry_json["steps"][2]["output"]["code"] == "DISPENSE"
     assert dry_json["steps"][3]["output"]["code"] == "OUT_OF_STOCK"
-    assert dry_json["final_state"] == "25k"
+    assert dry_json["final_state"] == "20k"
     assert dry_json["all_accepted_operations"] is False
 
     # Máy thật vẫn giữ nguyên ở 0k và stock=1
@@ -78,21 +78,21 @@ def test_api_run_sequence_dry_run_empty_and_invalid():
     assert empty.json()["steps"] == []
     assert empty.json()["all_accepted_operations"] is True
 
-    # Nạp 5k rồi gửi chuỗi chứa ký hiệu lỗi -> 400 và không reset hay thay đổi máy
-    client.post("/api/step", json={"symbol": "COIN_5K"})
+    # Nạp 10k rồi gửi chuỗi chứa ký hiệu lỗi -> 400 và không reset hay thay đổi máy
+    client.post("/api/step", json={"symbol": "COIN_10K"})
     bad = client.post(
         "/api/run-sequence",
-        json={"symbols": ["COIN_10K", "BOGUS"], "reset_first": True, "dry_run": False},
+        json={"symbols": ["COIN_20K", "BOGUS"], "reset_first": True, "dry_run": False},
     )
     assert bad.status_code == 400
-    assert client.get("/api/state").json()["balance"] == 5000
+    assert client.get("/api/state").json()["balance"] == 10000
 
     bad_dry = client.post(
         "/api/run-sequence",
-        json={"symbols": ["COIN_10K", "BOGUS"], "reset_first": True, "dry_run": True},
+        json={"symbols": ["COIN_20K", "BOGUS"], "reset_first": True, "dry_run": True},
     )
     assert bad_dry.status_code == 400
-    assert client.get("/api/state").json()["balance"] == 5000
+    assert client.get("/api/state").json()["balance"] == 10000
 
 
 def test_api_rejects_boolean_and_float_numeric_fields():
@@ -121,22 +121,22 @@ def test_api_rejects_boolean_and_float_numeric_fields():
 def test_api_reset_vs_clear_log():
     client = _client()
     client.post("/api/step", json={"symbol": "COIN_20K"})
-    client.post("/api/step", json={"symbol": "BUY_COFFEE"})  # còn 5k, doanh thu 15k
+    client.post("/api/step", json={"symbol": "BUY_AQUAFINA"})  # còn 10k, doanh thu 10k
 
     cleared = client.post("/api/clear-log")
     assert cleared.status_code == 200
     st_cleared = cleared.json()
     assert st_cleared["log"] == []
-    assert st_cleared["balance"] == 5000
-    assert st_cleared["accounting"]["revenue"] == 15000
+    assert st_cleared["balance"] == 10000
+    assert st_cleared["accounting"]["revenue"] == 10000
 
     # Đổi cấu hình max_balance=30000 để kiểm tra session reset giữ cấu hình đã lưu
     client.put(
         "/api/config",
         json={
             "max_balance": 30000,
-            "denominations": [5000, 10000],
-            "products": [{"code": "AQUAFINA", "name": "Nước suối", "price": 5000, "stock": 2, "enabled": True}],
+            "denominations": [10000, 20000],
+            "products": [{"code": "AQUAFINA", "name": "Nước suối", "price": 10000, "stock": 2, "enabled": True}],
         },
     )
     client.post("/api/step", json={"symbol": "COIN_10K"})
@@ -164,7 +164,7 @@ def test_api_config_validation_and_restock():
         "/api/config",
         json={
             "max_balance": 50000,
-            "denominations": [5000],
+            "denominations": [10000],
             "products": [{**p, "enabled": False} for p in before["products"]],
         },
     )
@@ -174,7 +174,7 @@ def test_api_config_validation_and_restock():
     # Hạn mức không hợp lệ
     bad_max = client.put(
         "/api/config",
-        json={"max_balance": 12000, "denominations": [5000], "products": before["products"]},
+        json={"max_balance": 15000, "denominations": [10000], "products": before["products"]},
     )
     assert bad_max.status_code == 400
     assert client.get("/api/state").json() == before
@@ -184,9 +184,9 @@ def test_api_config_validation_and_restock():
         "/api/config",
         json={
             "max_balance": 40000,
-            "denominations": [5000, 10000],
+            "denominations": [10000, 20000],
             "products": [
-                {"code": "AQUAFINA", "name": "Nước suối", "price": 5000, "stock": 0, "enabled": True}
+                {"code": "AQUAFINA", "name": "Nước suối", "price": 10000, "stock": 0, "enabled": True}
             ],
         },
     )
@@ -194,14 +194,14 @@ def test_api_config_validation_and_restock():
     assert ok_cfg.json()["current_state"] == "0k"
     assert ok_cfg.json()["max_balance"] == 40000
 
-    # Nạp 5k rồi restock lỗi và restock hợp lệ giữa phiên
-    client.post("/api/step", json={"symbol": "COIN_5K"})
+    # Nạp 10k rồi restock lỗi và restock hợp lệ giữa phiên
+    client.post("/api/step", json={"symbol": "COIN_10K"})
     assert client.post("/api/restock", json={"code": "AQUAFINA", "amount": -1}).status_code == 400
     assert client.post("/api/restock", json={"code": "UNKNOWN", "amount": 2}).status_code == 400
 
     res_ok = client.post("/api/restock", json={"code": "AQUAFINA", "amount": 4})
     assert res_ok.status_code == 200
-    assert res_ok.json()["balance"] == 5000
+    assert res_ok.json()["balance"] == 10000
     assert res_ok.json()["products"][0]["stock"] == 4
 
 
@@ -212,8 +212,8 @@ def test_api_scenarios_list_and_load():
         "/api/config",
         json={
             "max_balance": 20000,
-            "denominations": [5000],
-            "products": [{"code": "AQUAFINA", "name": "Nước", "price": 5000, "stock": 1, "enabled": True}],
+            "denominations": [10000],
+            "products": [{"code": "AQUAFINA", "name": "Nước", "price": 10000, "stock": 1, "enabled": True}],
         },
     )
 
