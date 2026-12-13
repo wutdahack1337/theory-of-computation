@@ -179,12 +179,12 @@ def test_api_config_validation_and_restock():
     assert bad_max.status_code == 400
     assert client.get("/api/state").json() == before
 
-    # Cập nhật cấu hình hợp lệ với AQUAFINA stock=0 -> reset về 0k
+    # Cập nhật cấu hình hợp lệ với mệnh giá 50k và AQUAFINA stock=0 -> reset về 0k
     ok_cfg = client.put(
         "/api/config",
         json={
-            "max_balance": 40000,
-            "denominations": [10000, 20000],
+            "max_balance": 50000,
+            "denominations": [10000, 20000, 50000],
             "products": [
                 {"code": "AQUAFINA", "name": "Nước suối", "price": 10000, "stock": 0, "enabled": True}
             ],
@@ -192,7 +192,8 @@ def test_api_config_validation_and_restock():
     )
     assert ok_cfg.status_code == 200
     assert ok_cfg.json()["current_state"] == "0k"
-    assert ok_cfg.json()["max_balance"] == 40000
+    assert ok_cfg.json()["max_balance"] == 50000
+    assert ok_cfg.json()["denominations"] == [10000, 20000, 50000]
 
     # Nạp 10k rồi restock lỗi và restock hợp lệ giữa phiên
     client.post("/api/step", json={"symbol": "COIN_10K"})

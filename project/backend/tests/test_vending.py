@@ -171,6 +171,25 @@ def test_update_config_validation_rejects_bad_configs_without_mutation():
         assert vm.get_state() == snapshot_before
 
 
+def test_enable_50k_denomination_in_config():
+    vm = VendingMachine()
+    base = default_machine_config()
+    cfg = MachineConfig(50000, [10000, 20000, 50000], base.products)
+    st = vm.update_config(cfg)
+    assert st["denominations"] == [10000, 20000, 50000]
+    assert "COIN_50K" in st["automaton_meta"]["alphabet"]
+
+    r1 = vm.step("COIN_50K")
+    assert r1["next_state"] == "50k"
+    assert r1["output"]["code"] == "COIN_ACCEPTED"
+
+    r2 = vm.step("COIN_50K")
+    assert r2["next_state"] == "50k"
+    assert r2["output"]["code"] == "MAX_BALANCE_EXCEEDED"
+    assert r2["output"]["rejected_coin"] == 50000
+    _assert_all_invariants(vm)
+
+
 def test_restock_validation_and_recovery_while_balance_positive():
     vm = VendingMachine()
     cfg = default_machine_config()
@@ -265,7 +284,7 @@ def test_property_fuzz_all_invariants_across_250_sequences():
                 vm.reset(factory_reset=rng.choice([False, True]))
             elif op == "config":
                 max_b = rng.choice([20000, 30000, 50000, 80000, 100000])
-                denoms = rng.sample([10000, 20000], k=rng.randint(1, 2))
+                denoms = rng.sample([10000, 20000, 50000], k=rng.randint(1, 3))
                 prods = []
                 base_prods = default_machine_config().products
                 enabled_mask = [rng.choice([True, False]) for _ in base_prods]

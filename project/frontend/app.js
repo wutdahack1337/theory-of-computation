@@ -386,7 +386,7 @@ function renderTab3() {
     value: String(st.max_balance),
   });
 
-  const denomBoxes = [10000, 20000].map((d) => {
+  const denomBoxes = [10000, 20000, 50000].map((d) => {
     const cb = el("input", {
       type: "checkbox",
       value: String(d),

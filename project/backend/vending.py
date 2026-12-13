@@ -9,7 +9,7 @@ from typing import Any
 from backend.mealy import MealyMachine, MealyOutput
 
 STEP_UNIT = 10000
-ALLOWED_DENOMINATIONS = (10000, 20000)
+ALLOWED_DENOMINATIONS = (10000, 20000, 50000)
 MIN_MAX_BALANCE = 20000
 MAX_MAX_BALANCE = 100000
 DEFAULT_MAX_BALANCE = 50000
@@ -181,7 +181,7 @@ def _validate_config(config: MachineConfig) -> MachineConfig:
         raise ValueError("Phải chọn ít nhất 1 mệnh giá hợp lệ và không được trùng lặp.")
     for denom in config.denominations:
         if isinstance(denom, bool) or denom not in ALLOWED_DENOMINATIONS:
-            raise ValueError(f"Mệnh giá {denom!r} không được hỗ trợ (chỉ nhận 10k, 20k).")
+            raise ValueError(f"Mệnh giá {denom!r} không được hỗ trợ (chỉ nhận 10k, 20k, 50k).")
 
     if not config.products:
         raise ValueError("Danh sách sản phẩm không được rỗng.")
