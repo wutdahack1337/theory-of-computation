@@ -1,0 +1,10 @@
+# Tap ky hieu chua ket thuc (V)
+S, A, B
+# Tap ky hieu ket thuc (T)
+a, b
+# Ky hieu bat dau (S)
+S
+# Tap luat sinh (P): van pham tuyen tinh phai
+S -> aA | bB | eps
+A -> aA | b
+B -> bB | a

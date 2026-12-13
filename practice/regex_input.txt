@@ -1,0 +1,7 @@
+this line is more than twenty characters long and has re
+here is a line with mouse and email abc@gmail.com
+try another line ending with?!
+hello a r s m l together
+ab aab aaab b xyz
+<head><title>Theory of Computation</title></head>
+contact support@ctu.edu.vn for info
