@@ -56,26 +56,26 @@ class MealyMachine:
         initial_state: str,
     ) -> None:
         if not states or len(set(states)) != len(states):
-            raise ValueError("Tap trang thai Q khong duoc rong hoac trung lap.")
+            raise ValueError("Tập trạng thái Q không được rỗng hoặc trùng lặp.")
         if not input_alphabet or len(set(input_alphabet)) != len(input_alphabet):
-            raise ValueError("Bang chu cai vao Sigma khong duoc rong hoac trung lap.")
+            raise ValueError("Bảng chữ cái vào Sigma không được rỗng hoặc trùng lặp.")
 
         states_set = set(states)
         if initial_state not in states_set:
-            raise ValueError(f"Trang thai dau q0={initial_state!r} khong thuoc Q.")
+            raise ValueError(f"Trạng thái đầu q0={initial_state!r} không thuộc Q.")
 
         for state, symbol in product(states, input_alphabet):
             key = (state, symbol)
             if key not in transitions:
-                raise ValueError(f"Thieu ham chuyen delta({state}, {symbol}).")
+                raise ValueError(f"Thiếu hàm chuyển delta({state}, {symbol}).")
             if key not in outputs:
-                raise ValueError(f"Thieu ham xuat lambda({state}, {symbol}).")
+                raise ValueError(f"Thiếu hàm xuất lambda({state}, {symbol}).")
             next_state = transitions[key]
             if next_state not in states_set:
-                raise ValueError(f"Trang thai dich {next_state!r} khong thuoc Q.")
+                raise ValueError(f"Trạng thái đích {next_state!r} không thuộc Q.")
             out = outputs[key]
             if not isinstance(out, MealyOutput) or out.code not in output_alphabet:
-                raise ValueError(f"Ma dau ra {getattr(out, 'code', out)!r} khong thuoc Omega.")
+                raise ValueError(f"Mã đầu ra {getattr(out, 'code', out)!r} không thuộc Omega.")
 
         self.states = list(states)
         self.input_alphabet = list(input_alphabet)
@@ -91,7 +91,7 @@ class MealyMachine:
     def step(self, symbol: str) -> StepResult:
         """Execute one transition from current_state and advance current_state."""
         if symbol not in self._alphabet_set:
-            raise ValueError(f"Ky hieu dau vao khong hop le: {symbol!r}.")
+            raise ValueError(f"Ký hiệu đầu vào không hợp lệ: {symbol!r}.")
         prev_state = self.current_state
         next_state = self.transitions[(prev_state, symbol)]
         output = self.outputs[(prev_state, symbol)]
@@ -107,10 +107,10 @@ class MealyMachine:
         """Run a pure trace without mutating self.current_state."""
         state = self.current_state if start_state is None else start_state
         if state not in self._states_set:
-            raise ValueError(f"Trang thai bat dau khong hop le: {state!r}.")
+            raise ValueError(f"Trạng thái bắt đầu không hợp lệ: {state!r}.")
         for symbol in symbols:
             if symbol not in self._alphabet_set:
-                raise ValueError(f"Ky hieu dau vao khong hop le: {symbol!r}.")
+                raise ValueError(f"Ký hiệu đầu vào không hợp lệ: {symbol!r}.")
 
         trace: list[StepResult] = []
         for symbol in symbols:
@@ -131,7 +131,7 @@ class MealyMachine:
         """Reset current_state to initial_state or a validated target state."""
         target = self.initial_state if state is None else state
         if target not in self._states_set:
-            raise ValueError(f"Trang thai reset khong hop le: {target!r}.")
+            raise ValueError(f"Trạng thái reset không hợp lệ: {target!r}.")
         self.current_state = target
         return self.current_state
 
