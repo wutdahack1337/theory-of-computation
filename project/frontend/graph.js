@@ -37,8 +37,8 @@ export function computeNodePositions(states, width = 620, height = 380) {
 
   const cx = width / 2;
   const cy = height / 2;
-  const rx = Math.max(80, width / 2 - 68);
-  const ry = Math.max(60, height / 2 - 58);
+  const rx = Math.max(80, width / 2 - 76);
+  const ry = Math.max(60, height / 2 - 66);
 
   if (count === 1) {
     positions[states[0]] = { x: cx, y: cy, index: 0 };
@@ -54,6 +54,33 @@ export function computeNodePositions(states, width = 620, height = 380) {
     };
   }
   return positions;
+}
+
+/**
+ * Tính tọa độ vòng lặp tự thân sao cho mũi tên nằm ngoài vòng tròn đỉnh và nhãn không bị cắt khỏi viewBox.
+ */
+export function computeSelfLoopGeometry(p1, nodeRadius, width = 620, height = 380) {
+  const vx = p1.x - width / 2;
+  const vy = p1.y - height / 2;
+  const vLen = Math.hypot(vx, vy) || 1;
+  const ux = vx / vLen;
+  const uy = vy / vLen;
+  const baseAngle = Math.atan2(uy, ux);
+  const spread = 0.45;
+
+  const sX = p1.x + Math.cos(baseAngle - spread) * nodeRadius;
+  const sY = p1.y + Math.sin(baseAngle - spread) * nodeRadius;
+  const eX = p1.x + Math.cos(baseAngle + spread) * (nodeRadius + 4);
+  const eY = p1.y + Math.sin(baseAngle + spread) * (nodeRadius + 4);
+  const cX = p1.x + ux * (nodeRadius + 34);
+  const cY = p1.y + uy * (nodeRadius + 34);
+
+  const apexX = 0.25 * sX + 0.5 * cX + 0.25 * eX;
+  const apexY = 0.25 * sY + 0.5 * cY + 0.25 * eY;
+  const labelX = Math.min(width - 65, Math.max(65, apexX));
+  const labelY = Math.min(height - 10, Math.max(16, apexY - 6));
+
+  return { sX, sY, cX, cY, eX, eY, labelX, labelY };
 }
 
 /**
@@ -213,24 +240,11 @@ export function renderStateGraph(svgElement, tableData, lastStep = null, options
     const marker = edge.isLast ? "url(#arrow-last)" : "url(#arrow-default)";
 
     if (edge.from === edge.to) {
-      const vx = p1.x - width / 2;
-      const vy = p1.y - height / 2;
-      const vLen = Math.hypot(vx, vy) || 1;
-      const ux = vx / vLen;
-      const uy = vy / vLen;
-      const px = -uy;
-      const py = ux;
-
-      const sX = p1.x + (ux * 0.65 + px * 0.6) * nodeRadius;
-      const sY = p1.y + (uy * 0.65 + py * 0.6) * nodeRadius;
-      const eX = p1.x + (ux * 0.65 - px * 0.6) * (nodeRadius + 2);
-      const eY = p1.y + (uy * 0.65 - py * 0.6) * (nodeRadius + 2);
-      const cX = p1.x + ux * (nodeRadius + 42);
-      const cY = p1.y + uy * (nodeRadius + 42);
+      const g = computeSelfLoopGeometry(p1, nodeRadius, width, height);
 
       children.push(
         svgEl("path", {
-          d: `M ${sX.toFixed(1)} ${sY.toFixed(1)} Q ${cX.toFixed(1)} ${cY.toFixed(1)} ${eX.toFixed(1)} ${eY.toFixed(1)}`,
+          d: `M ${g.sX.toFixed(1)} ${g.sY.toFixed(1)} Q ${g.cX.toFixed(1)} ${g.cY.toFixed(1)} ${g.eX.toFixed(1)} ${g.eY.toFixed(1)}`,
           fill: "none",
           stroke,
           "stroke-width": strokeWidth,
@@ -244,8 +258,8 @@ export function renderStateGraph(svgElement, tableData, lastStep = null, options
           svgEl(
             "text",
             {
-              x: cX.toFixed(1),
-              y: (cY - 4).toFixed(1),
+              x: g.labelX.toFixed(1),
+              y: g.labelY.toFixed(1),
               "text-anchor": "middle",
               class: edge.isLast ? "svg-edge-label active" : "svg-edge-label",
             },

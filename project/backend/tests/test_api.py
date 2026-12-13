@@ -87,6 +87,36 @@ def test_api_run_sequence_dry_run_empty_and_invalid():
     assert bad.status_code == 400
     assert client.get("/api/state").json()["balance"] == 5000
 
+    bad_dry = client.post(
+        "/api/run-sequence",
+        json={"symbols": ["COIN_10K", "BOGUS"], "reset_first": True, "dry_run": True},
+    )
+    assert bad_dry.status_code == 400
+    assert client.get("/api/state").json()["balance"] == 5000
+
+
+def test_api_rejects_boolean_and_float_numeric_fields():
+    client = _client()
+    assert client.post("/api/restock", json={"code": "COCA", "amount": True}).status_code == 422
+    assert client.post("/api/restock", json={"code": "COCA", "amount": 1.5}).status_code == 422
+    st = client.get("/api/state").json()
+    coca = next(p for p in st["products"] if p["code"] == "COCA")
+    assert coca["stock"] == 5
+
+    bad_cfg_products = [
+        {**p, "stock": True if p["code"] == "COCA" else p["stock"]}
+        for p in st["products"]
+    ]
+    res = client.put(
+        "/api/config",
+        json={
+            "max_balance": st["max_balance"],
+            "denominations": st["denominations"],
+            "products": bad_cfg_products,
+        },
+    )
+    assert res.status_code == 422
+
 
 def test_api_reset_vs_clear_log():
     client = _client()

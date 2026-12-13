@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   computeNodePositions,
+  computeSelfLoopGeometry,
   filterGraphEdges,
   parseSequenceInput,
 } from "../graph.js";
@@ -102,4 +103,21 @@ test("parseSequenceInput normalizes separators and handles empty input", () => {
     "REFUND",
   ]);
   assert.deepEqual(parseSequenceInput("   \n , \t "), []);
+});
+
+test("computeSelfLoopGeometry keeps arrowhead outside node circle and label inside viewBox", () => {
+  const width = 620;
+  const height = 380;
+  for (const count of [5, 11, 21]) {
+    const states = Array.from({ length: count }, (_, i) => `${i * 5}k`);
+    const pos = computeNodePositions(states, width, height);
+    const nodeRadius = count > 13 ? 16 : 21;
+    for (const s of states) {
+      const g = computeSelfLoopGeometry(pos[s], nodeRadius, width, height);
+      const endDist = Math.hypot(g.eX - pos[s].x, g.eY - pos[s].y);
+      assert.ok(endDist >= nodeRadius + 2, `arrowhead occluded for ${s}: ${endDist}`);
+      assert.ok(g.labelX >= 40 && g.labelX <= width - 40, `labelX clipped for ${s}: ${g.labelX}`);
+      assert.ok(g.labelY >= 12 && g.labelY <= height - 8, `labelY clipped for ${s}: ${g.labelY}`);
+    }
+  }
 });

@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictInt
 
 from backend.vending import MachineConfig, ProductConfig, VendingMachine
 
@@ -28,20 +28,20 @@ class ResetRequest(BaseModel):
 class ProductConfigPayload(BaseModel):
     code: str
     name: str
-    price: int
-    stock: int
+    price: StrictInt
+    stock: StrictInt
     enabled: bool = True
 
 
 class ConfigUpdateRequest(BaseModel):
-    max_balance: int
-    denominations: list[int]
+    max_balance: StrictInt
+    denominations: list[StrictInt]
     products: list[ProductConfigPayload]
 
 
 class RestockRequest(BaseModel):
     code: str
-    amount: int
+    amount: StrictInt
 
 
 def create_app(machine: VendingMachine | None = None) -> FastAPI:

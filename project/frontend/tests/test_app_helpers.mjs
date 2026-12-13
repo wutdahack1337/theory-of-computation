@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { extractErrorMessage } from "../api.js";
 import {
   classifyOutputCode,
   formatVnd,
@@ -44,5 +45,28 @@ test("buildConfigPayload and summarizeSequenceSteps", () => {
       { output: { code: "DISPENSE" } },
     ]),
     { total: 3, accepted: 2, warnings: 1 }
+  );
+});
+
+test("extractErrorMessage handles 422 detail arrays and buildConfigPayload rejects blank/decimal numbers", () => {
+  assert.equal(
+    extractErrorMessage({ detail: [{ msg: "Input should be a valid integer" }] }, 422),
+    "Input should be a valid integer"
+  );
+  assert.equal(extractErrorMessage({ detail: "Lỗi cấu hình" }, 400), "Lỗi cấu hình");
+
+  assert.throws(() =>
+    buildConfigPayload({
+      max_balance: "50000",
+      denominations: [5000],
+      products: [{ code: "COCA", name: "Coca", price: "10000", stock: "", enabled: true }],
+    })
+  );
+  assert.throws(() =>
+    buildConfigPayload({
+      max_balance: "50000",
+      denominations: [5000],
+      products: [{ code: "COCA", name: "Coca", price: "10000.5", stock: "3", enabled: true }],
+    })
   );
 });

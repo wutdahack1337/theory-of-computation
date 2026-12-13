@@ -48,20 +48,37 @@ export function formatVnd(amount) {
   return `${sign}${absStr}đ`;
 }
 
+function parseStrictInt(raw, label) {
+  if (raw === null || raw === undefined || typeof raw === "boolean") {
+    throw new Error(`Giá trị ${label} phải là số nguyên hợp lệ.`);
+  }
+  if (typeof raw === "string" && raw.trim() === "") {
+    throw new Error(`${label} không được để trống.`);
+  }
+  const num = Number(raw);
+  if (!Number.isFinite(num) || !Number.isInteger(num)) {
+    throw new Error(`${label} phải là số nguyên (không nhập số thập phân).`);
+  }
+  return num;
+}
+
 /**
  * Chuẩn hóa dữ liệu form Tab 3 thành payload JSON cho PUT /api/config.
  */
 export function buildConfigPayload(formState) {
   return {
-    max_balance: Number(formState.max_balance),
-    denominations: (formState.denominations || []).map((d) => Number(d)),
-    products: (formState.products || []).map((p) => ({
-      code: String(p.code).trim().toUpperCase(),
-      name: String(p.name).trim(),
-      price: Number(p.price),
-      stock: Number(p.stock),
-      enabled: Boolean(p.enabled),
-    })),
+    max_balance: parseStrictInt(formState.max_balance, "Hạn mức tối đa"),
+    denominations: (formState.denominations || []).map((d) => parseStrictInt(d, "Mệnh giá")),
+    products: (formState.products || []).map((p) => {
+      const name = String(p.name ?? "").trim();
+      return {
+        code: String(p.code).trim().toUpperCase(),
+        name,
+        price: parseStrictInt(p.price, `Giá của ${name || p.code}`),
+        stock: parseStrictInt(p.stock, `Tồn kho của ${name || p.code}`),
+        enabled: Boolean(p.enabled),
+      };
+    }),
   };
 }
 
@@ -416,19 +433,20 @@ function renderTab3() {
       type: "button",
       className: "btn btn-primary",
       onClick: async () => {
+        showError("");
         errorBanner.classList.add("hidden");
-        const payload = buildConfigPayload({
-          max_balance: maxBalanceInput.value,
-          denominations: denomBoxes.filter((b) => b.checkbox.checked).map((b) => b.denom),
-          products: productInputs.map((item) => ({
-            code: item.code,
-            name: item.nameIn.value,
-            price: item.priceIn.value,
-            stock: item.stockIn.value,
-            enabled: item.enabledIn.checked,
-          })),
-        });
         try {
+          const payload = buildConfigPayload({
+            max_balance: maxBalanceInput.value,
+            denominations: denomBoxes.filter((b) => b.checkbox.checked).map((b) => b.denom),
+            products: productInputs.map((item) => ({
+              code: item.code,
+              name: item.nameIn.value,
+              price: item.priceIn.value,
+              stock: item.stockIn.value,
+              enabled: item.enabledIn.checked,
+            })),
+          });
           await putConfig(payload);
           await syncFromBackend();
         } catch (err) {
