@@ -347,7 +347,7 @@ function renderTab2() {
           disabled: !p.enabled,
           onClick: () => runAction(() => postStep(`BUY_${p.code}`)),
         },
-        p.enabled ? `Mua (${p.code})` : "Ngưng bán"
+        p.enabled ? "Mua" : "Ngưng bán"
       )
     );
   });
