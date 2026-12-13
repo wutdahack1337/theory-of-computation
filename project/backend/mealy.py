@@ -104,7 +104,7 @@ class MealyMachine:
         )
 
     def simulate(self, symbols: list[str], start_state: str | None = None) -> list[StepResult]:
-        """Run a pure trace without mutating self.current_state."""
+        """Run a pure trace without mutating self.current_state - for unit test."""
         state = self.current_state if start_state is None else start_state
         if state not in self._states_set:
             raise ValueError(f"Trạng thái bắt đầu không hợp lệ: {state!r}.")
