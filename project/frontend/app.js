@@ -120,7 +120,16 @@ const ui = {
   tableGroupFilter: "all",
   graphMode: "compact",
   graphSymbolFilter: "",
-  tab6: { queue: [], index: 0, steps: [] },
+  tab6: {
+    queue: [],
+    index: 0,
+    steps: [],
+    rawLoaded: "",
+    baseResetFirst: true,
+    speed: 1,
+    playing: false,
+    timerId: null,
+  },
   tab7: {
     selectedId: "",
     loadedId: "",
@@ -200,6 +209,9 @@ async function runAction(fn) {
 }
 
 function setActiveTab(tabId) {
+  if (String(tabId) !== "6") {
+    stopTab6Autoplay(false);
+  }
   if (String(tabId) !== "7") {
     stopScenarioAutoplay(false);
   }
@@ -655,69 +667,177 @@ function renderPanel5() {
 // =====================================================================
 // Tab 6: Kiểm thử chuỗi đầu vào
 // =====================================================================
-function renderSequenceTraceTable(steps) {
-  if (!steps.length) {
-    return el("p", { style: "color: var(--muted);" }, "Chưa có bước chạy nào.");
-  }
-  const summary = summarizeSequenceSteps(steps);
-  const rows = steps.map((s, idx) =>
-    el(
-      "tr",
-      {},
-      el("td", {}, idx + 1),
-      el("td", {}, s.prev_state),
-      el("td", {}, el("strong", {}, s.symbol)),
-      el("td", {}, s.next_state),
-      el("td", {}, el("span", { className: `badge ${classifyOutputCode(s.output.code)}` }, s.output.code)),
-      el("td", {}, s.output.message)
-    )
-  );
+function createSpeedSelect(id, currentSpeed, onChange) {
   return el(
-    "div",
-    {},
-    el(
-      "p",
-      { className: "notice-banner" },
-      `Tổng: ${summary.total} bước — Thành công: ${summary.accepted}, Cảnh báo/Từ chối: ${summary.warnings}.`
-    ),
-    el(
-      "div",
-      { className: "table-scroll" },
-      el(
-        "table",
-        { className: "data-table" },
-        el(
-          "thead",
-          {},
-          el("tr", {}, el("th", {}, "#"), el("th", {}, "q trước"), el("th", {}, "Input"), el("th", {}, "q sau"), el("th", {}, "Output λ"), el("th", {}, "Thông báo"))
-        ),
-        el("tbody", {}, ...rows)
-      )
-    )
+    "select",
+    {
+      id,
+      onChange: (e) => onChange(Number(e.target.value)),
+    },
+    el("option", { value: "0.75", selected: currentSpeed === 0.75 }, "x0.75 (~2.7s)"),
+    el("option", { value: "1", selected: currentSpeed === 1 }, "x1.0 (2.0s)"),
+    el("option", { value: "1.25", selected: currentSpeed === 1.25 }, "x1.25 (~1.6s)"),
+    el("option", { value: "1.5", selected: currentSpeed === 1.5 }, "x1.5 (~1.3s)")
   );
+}
+
+function stopTab6Autoplay(rerender = true) {
+  if (ui.tab6.timerId !== null) {
+    clearTimeout(ui.tab6.timerId);
+    ui.tab6.timerId = null;
+  }
+  if (ui.tab6.playing) {
+    ui.tab6.playing = false;
+    if (rerender) renderTab6();
+  }
+}
+
+async function ensureTab6Loaded(rawText, resetFirst) {
+  const symbols = parseSequenceInput(rawText);
+  if (ui.tab6.rawLoaded !== rawText || ui.tab6.queue.length === 0) {
+    if (resetFirst) {
+      await postReset(false);
+    }
+    ui.tab6.queue = symbols;
+    ui.tab6.rawLoaded = rawText;
+    ui.tab6.baseResetFirst = Boolean(resetFirst);
+    ui.tab6.index = 0;
+    ui.tab6.steps = [];
+  }
+}
+
+async function stepTab6Forward(rawText, resetFirst) {
+  await ensureTab6Loaded(rawText, resetFirst);
+  if (ui.tab6.index >= ui.tab6.queue.length) return;
+  const sym = ui.tab6.queue[ui.tab6.index];
+  const res = await postStep(sym);
+  ui.tab6.steps.push(res.step_result);
+  ui.tab6.index += 1;
+}
+
+async function stepTab6Backward() {
+  if (ui.tab6.index <= 0 || !ui.tab6.baseResetFirst) return;
+  const targetIndex = ui.tab6.index - 1;
+  await postReset(false);
+  if (targetIndex > 0) {
+    const res = await postRunSequence(ui.tab6.queue.slice(0, targetIndex), false, false);
+    ui.tab6.steps = res.steps;
+  } else {
+    ui.tab6.steps = [];
+  }
+  ui.tab6.index = targetIndex;
+}
+
+function scheduleNextTab6AutoStep() {
+  if (!ui.tab6.playing) return;
+  if (ui.tab6.index >= ui.tab6.queue.length) {
+    stopTab6Autoplay(true);
+    return;
+  }
+  ui.tab6.timerId = setTimeout(async () => {
+    ui.tab6.timerId = null;
+    if (!ui.tab6.playing) return;
+    await runAction(async () => {
+      await stepTab6Forward(ui.tab6.rawLoaded, ui.tab6.baseResetFirst);
+      if (ui.tab6.index >= ui.tab6.queue.length) {
+        ui.tab6.playing = false;
+      }
+    });
+    if (ui.tab6.playing) {
+      scheduleNextTab6AutoStep();
+    }
+  }, computeStepDelayMs(ui.tab6.speed));
 }
 
 function renderTab6() {
   const container = document.getElementById("tab-6");
   if (!container || !ui.state) return;
 
+  const rawValue = ui.tab6.rawText ?? "COIN_20K, BUY_AQUAFINA, REFUND";
   const seqInput = el("textarea", {
     id: "tab6-seq-input",
     rows: "2",
     style: "width: 100%;",
+    disabled: ui.tab6.playing,
     placeholder: "Ví dụ: COIN_20K, BUY_AQUAFINA, REFUND",
   });
-  seqInput.value = ui.tab6.rawText ?? "COIN_20K, BUY_AQUAFINA, REFUND";
-  seqInput.addEventListener("input", () => {
-    ui.tab6.rawText = seqInput.value;
-  });
+  seqInput.value = rawValue;
 
   const resetCheck = el("input", {
     type: "checkbox",
+    disabled: ui.tab6.playing,
     checked: ui.tab6.resetFirst ?? true,
   });
   resetCheck.addEventListener("change", () => {
     ui.tab6.resetFirst = resetCheck.checked;
+  });
+
+  const isLoaded = ui.tab6.queue.length > 0 && ui.tab6.rawLoaded === rawValue;
+  const isFinished = isLoaded && ui.tab6.index >= ui.tab6.queue.length;
+
+  const btnBack = el(
+    "button",
+    {
+      type: "button",
+      className: "btn btn-secondary",
+      disabled: ui.tab6.playing || ui.tab6.index <= 0 || !ui.tab6.baseResetFirst,
+      onClick: () => runAction(() => stepTab6Backward()),
+    },
+    "⏮ Tua ngược"
+  );
+
+  const btnAuto = el(
+    "button",
+    {
+      type: "button",
+      className: ui.tab6.playing ? "btn btn-warning" : "btn btn-primary",
+      onClick: async () => {
+        if (ui.tab6.playing) {
+          stopTab6Autoplay(true);
+          return;
+        }
+        await runAction(async () => {
+          const raw = seqInput.value;
+          const symbols = parseSequenceInput(raw);
+          if (ui.tab6.rawLoaded !== raw || ui.tab6.queue.length === 0 || ui.tab6.index >= ui.tab6.queue.length) {
+            if (resetCheck.checked) {
+              await postReset(false);
+            }
+            ui.tab6.queue = symbols;
+            ui.tab6.rawLoaded = raw;
+            ui.tab6.baseResetFirst = resetCheck.checked;
+            ui.tab6.index = 0;
+            ui.tab6.steps = [];
+          }
+          ui.tab6.playing = true;
+        });
+        if (ui.tab6.playing) {
+          scheduleNextTab6AutoStep();
+        }
+      },
+    },
+    ui.tab6.playing ? "⏸ Tạm dừng" : "▶ Tự động chạy"
+  );
+
+  const btnNext = el(
+    "button",
+    {
+      type: "button",
+      className: "btn btn-primary",
+      disabled: ui.tab6.playing || isFinished,
+      onClick: () => runAction(() => stepTab6Forward(seqInput.value, resetCheck.checked)),
+    },
+    "Tiếp theo ⏭"
+  );
+
+  const syncNextDisabled = () => {
+    const edited = seqInput.value !== ui.tab6.rawLoaded;
+    btnNext.disabled = ui.tab6.playing || (!edited && ui.tab6.queue.length > 0 && ui.tab6.index >= ui.tab6.queue.length);
+  };
+
+  seqInput.addEventListener("input", () => {
+    ui.tab6.rawText = seqInput.value;
+    syncNextDisabled();
   });
 
   const chips = (ui.state.automaton_meta.alphabet || []).map((sym) =>
@@ -726,10 +846,12 @@ function renderTab6() {
       {
         type: "button",
         className: "chip-btn",
+        disabled: ui.tab6.playing,
         onClick: () => {
           const cur = seqInput.value.trim();
           seqInput.value = cur ? `${cur}, ${sym}` : sym;
           ui.tab6.rawText = seqInput.value;
+          syncNextDisabled();
         },
       },
       `+ ${sym}`
@@ -740,59 +862,43 @@ function renderTab6() {
     "button",
     {
       type: "button",
-      className: "btn btn-primary",
+      className: "btn btn-secondary",
+      disabled: ui.tab6.playing,
       onClick: () =>
         runAction(async () => {
-          const symbols = parseSequenceInput(seqInput.value);
+          const raw = seqInput.value;
+          const symbols = parseSequenceInput(raw);
           const res = await postRunSequence(symbols, resetCheck.checked, false);
-          ui.tab6.queue = [];
-          ui.tab6.index = 0;
+          ui.tab6.queue = symbols;
+          ui.tab6.rawLoaded = raw;
+          ui.tab6.baseResetFirst = resetCheck.checked;
+          ui.tab6.index = symbols.length;
           ui.tab6.steps = res.steps;
         }),
     },
     "Chạy toàn bộ"
   );
 
-  const loadStepperBtn = el(
-    "button",
-    {
-      type: "button",
-      className: "btn btn-secondary",
-      onClick: () =>
-        runAction(async () => {
-          const symbols = parseSequenceInput(seqInput.value);
-          if (resetCheck.checked) {
-            await postReset(false);
-          }
-          ui.tab6.queue = symbols;
-          ui.tab6.index = 0;
-          ui.tab6.steps = [];
-        }),
-    },
-    "Nạp chạy từng bước"
-  );
+  const speedSelect = createSpeedSelect("tab6-speed-select", ui.tab6.speed, (val) => {
+    ui.tab6.speed = val;
+  });
 
-  const hasNext = ui.tab6.index < ui.tab6.queue.length;
-  const nextLabel = hasNext
-    ? `Bước tiếp theo (${ui.tab6.index + 1}/${ui.tab6.queue.length}: ${ui.tab6.queue[ui.tab6.index]})`
-    : "Bước tiếp theo";
-
-  const stepBtn = el(
-    "button",
-    {
-      type: "button",
-      className: "btn btn-warning",
-      disabled: !hasNext,
-      onClick: () =>
-        runAction(async () => {
-          const sym = ui.tab6.queue[ui.tab6.index];
-          const res = await postStep(sym);
-          ui.tab6.steps.push(res.step_result);
-          ui.tab6.index += 1;
-        }),
-    },
-    nextLabel
-  );
+  const progressNodes = [];
+  if (isLoaded) {
+    const stepChips = ui.tab6.queue.map((sym, idx) => {
+      const cls =
+        idx < ui.tab6.index ? "badge ok" : idx === ui.tab6.index ? "badge info" : "badge warn";
+      return el("span", { className: cls, style: "margin-right: 6px;" }, `${idx + 1}. ${sym}`);
+    });
+    progressNodes.push(
+      el(
+        "div",
+        { style: "margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;" },
+        el("strong", { style: "margin-right: 6px;" }, `Tiến độ (${ui.tab6.index}/${ui.tab6.queue.length}):`),
+        ...stepChips
+      )
+    );
+  }
 
   const card = el(
     "div",
@@ -801,8 +907,16 @@ function renderTab6() {
     seqInput,
     el("div", { className: "chips-wrap" }, ...chips),
     el("label", { style: "display:block; margin-bottom:10px;" }, resetCheck, " Reset máy về 0k trước khi chạy"),
-    el("div", { className: "coin-row" }, runAllBtn, loadStepperBtn, stepBtn),
-    renderSequenceTraceTable(ui.tab6.steps)
+    ...progressNodes,
+    el(
+      "div",
+      { className: "coin-row", style: "align-items: center; margin-bottom: 0;" },
+      runAllBtn,
+      btnBack,
+      btnAuto,
+      btnNext,
+      el("label", { className: "graph-controls", style: "margin-left: auto;" }, "Tốc độ:", speedSelect)
+    )
   );
 
   container.replaceChildren(card);
@@ -906,19 +1020,9 @@ function renderTab7() {
     )
   );
 
-  const speedSelect = el(
-    "select",
-    {
-      id: "tab7-speed-select",
-      onChange: (e) => {
-        ui.tab7.speed = Number(e.target.value);
-      },
-    },
-    el("option", { value: "0.75", selected: ui.tab7.speed === 0.75 }, "x0.75 (~2.7s)"),
-    el("option", { value: "1", selected: ui.tab7.speed === 1 }, "x1.0 (2.0s)"),
-    el("option", { value: "1.25", selected: ui.tab7.speed === 1.25 }, "x1.25 (~1.6s)"),
-    el("option", { value: "1.5", selected: ui.tab7.speed === 1.5 }, "x1.5 (~1.3s)")
-  );
+  const speedSelect = createSpeedSelect("tab7-speed-select", ui.tab7.speed, (val) => {
+    ui.tab7.speed = val;
+  });
 
   const currentIdx = sc && ui.tab7.loadedId === sc.id ? ui.tab7.index : 0;
   const totalSteps = sc ? sc.symbols.length : 0;
@@ -1041,9 +1145,11 @@ async function initApp() {
 
   document.getElementById("btn-global-reset")?.addEventListener("click", () =>
     runAction(async () => {
+      stopTab6Autoplay(false);
       stopScenarioAutoplay(false);
       await postReset(false);
       ui.tab6.queue = [];
+      ui.tab6.rawLoaded = "";
       ui.tab6.index = 0;
       ui.tab6.steps = [];
       ui.tab7.loadedId = "";
