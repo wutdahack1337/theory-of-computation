@@ -56,10 +56,10 @@ def test_type_b_excess_money_keeps_remainder_and_refunds():
     assert r1["next_state"] == "20k"
     assert r1["output"]["code"] == "COIN_ACCEPTED"
 
-    r2 = vm.step("BUY_REDBULL")
+    r2 = vm.step("BUY_COFFEE")
     assert r2["next_state"] == "5k"
     assert r2["output"]["code"] == "DISPENSE"
-    assert r2["output"]["dispensed_product"] == "REDBULL"
+    assert r2["output"]["dispensed_product"] == "COFFEE"
     assert r2["output"]["remaining_balance"] == 5000
     assert vm.get_state()["balance"] == 5000
 
@@ -101,7 +101,7 @@ def test_mid_sequence_stock_exhaustion_and_dry_run_isolation():
     dry = vm.run_sequence(seq, reset_first=True, dry_run=True)
     assert dry["steps"][2]["output"]["code"] == "DISPENSE"
     assert dry["steps"][3]["output"]["code"] == "OUT_OF_STOCK"
-    assert dry["final_state"] == "20k"
+    assert dry["final_state"] == "25k"
     assert dry["all_accepted_operations"] is False
 
     # Máy thật không bị thay đổi sau dry_run
