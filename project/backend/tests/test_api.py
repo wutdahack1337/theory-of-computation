@@ -151,7 +151,7 @@ def test_api_reset_vs_clear_log():
     assert reset_factory.status_code == 200
     st_fac = reset_factory.json()
     assert st_fac["max_balance"] == 50000
-    assert len(st_fac["products"]) == 4
+    assert [p["code"] for p in st_fac["products"]] == ["AQUAFINA", "COCA", "COFFEE"]
 
 
 def test_api_config_validation_and_restock():

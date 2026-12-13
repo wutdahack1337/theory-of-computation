@@ -100,7 +100,6 @@ def default_machine_config() -> MachineConfig:
         products=[
             ProductConfig("AQUAFINA", "Nước suối Aquafina", 10000, 5, True),
             ProductConfig("COCA", "Coca-Cola Zero", 10000, 5, True),
-            ProductConfig("REDBULL", "Red Bull", 30000, 3, True),
             ProductConfig("COFFEE", "Cà phê sữa", 20000, 2, True),
         ],
     )
@@ -134,10 +133,10 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ScenarioPreset(
         id="insufficient_funds",
         title="4. Thiếu tiền khi chọn sản phẩm",
-        description="Nạp 10.000đ nhưng bấm mua Red Bull giá 30.000đ.",
+        description="Nạp 10.000đ nhưng bấm mua Cà phê sữa giá 20.000đ.",
         stock_overrides={},
-        symbols=["COIN_10K", "BUY_REDBULL"],
-        expected_highlight="Giữ nguyên trạng thái 10k và báo thiếu 20.000đ.",
+        symbols=["COIN_10K", "BUY_COFFEE"],
+        expected_highlight="Giữ nguyên trạng thái 10k và báo thiếu 10.000đ.",
     ),
     ScenarioPreset(
         id="out_of_stock",

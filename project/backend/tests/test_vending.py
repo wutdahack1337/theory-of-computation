@@ -156,7 +156,7 @@ def test_update_config_validation_rejects_bad_configs_without_mutation():
         MachineConfig(10000, [10000], base.products),
         MachineConfig(35000, [10000], base.products),
         # Có sản phẩm giá vượt max_balance
-        MachineConfig(20000, [10000], [ProductConfig("REDBULL", "Red Bull", 30000, 2, True)]),
+        MachineConfig(20000, [10000], [ProductConfig("COFFEE", "Cà phê sữa", 30000, 2, True)]),
         # Mệnh giá rỗng hoặc ngoài danh sách cho phép (kể cả 5k đã bỏ)
         MachineConfig(50000, [], base.products),
         MachineConfig(50000, [5000, 10000], base.products),
@@ -222,6 +222,7 @@ def test_restock_validation_and_recovery_while_balance_positive():
 def test_all_seven_scenarios_load_and_run_cleanly():
     vm = VendingMachine()
     assert vm.get_state()["automaton_meta"]["states"] == ["0k", "10k", "20k", "30k", "40k", "50k"]
+    assert [p["code"] for p in vm.get_state()["products"]] == ["AQUAFINA", "COCA", "COFFEE"]
     custom = MachineConfig(
         max_balance=30000,
         denominations=[10000],
