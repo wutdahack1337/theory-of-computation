@@ -285,27 +285,6 @@ body {
   background: #f8fafc;
 }
 
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.stat-tile {
-  background: #f8fafc;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 10px;
-  font-size: 0.85rem;
-}
-
-.stat-tile strong {
-  display: block;
-  font-size: 0.98rem;
-  margin-top: 2px;
-}
-
 /* Badges & Tables */
 .badge {
   display: inline-block;

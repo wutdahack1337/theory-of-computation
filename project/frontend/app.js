@@ -366,16 +366,6 @@ function renderTab2() {
     }
   }
 
-  const acc = st.accounting;
-  const stats = el(
-    "div",
-    { className: "stats-row" },
-    el("div", { className: "stat-tile" }, "Tổng đã nạp", el("strong", {}, formatVnd(acc.total_inserted))),
-    el("div", { className: "stat-tile" }, "Doanh thu", el("strong", {}, formatVnd(acc.revenue))),
-    el("div", { className: "stat-tile" }, "Đã hoàn lại", el("strong", {}, formatVnd(acc.total_refunded))),
-    el("div", { className: "stat-tile" }, "Trả vượt trần", el("strong", {}, formatVnd(acc.total_rejected)))
-  );
-
   const card = el(
     "div",
     { className: "card" },
@@ -383,8 +373,7 @@ function renderTab2() {
     lcd,
     el("div", { className: "coin-row" }, ...coinButtons),
     el("div", { className: "products-grid" }, ...productCards),
-    el("div", { className: "dispenser-box" }, el("strong", {}, "Khay nhận hàng & tiền trả: "), dispenserText),
-    stats
+    el("div", { className: "dispenser-box" }, el("strong", {}, "Khay nhận hàng & tiền trả: "), dispenserText)
   );
 
   container.replaceChildren(card);
