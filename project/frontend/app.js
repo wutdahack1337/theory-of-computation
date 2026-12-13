@@ -891,11 +891,6 @@ function renderTab7() {
   if (!container) return;
 
   const sc = getSelectedScenario();
-  const notice = el(
-    "p",
-    { className: "notice-banner" },
-    "Lưu ý: Khi chạy kịch bản mẫu, máy tự nạp lại cấu hình chuẩn (tồn kho mặc định hoặc riêng theo kịch bản) và hiển thị kết quả trực tiếp trên Đồ thị & Nhật ký bước chạy bên cạnh."
-  );
 
   const selectEl = el(
     "select",
@@ -1033,7 +1028,6 @@ function renderTab7() {
     "div",
     { className: "card" },
     el("div", { className: "card-header" }, el("h2", {}, "6. Chọn kịch bản có sẵn")),
-    notice,
     el(
       "div",
       { style: "display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px;" },
@@ -1045,8 +1039,8 @@ function renderTab7() {
       "div",
       { className: "coin-row", style: "align-items: center; margin-bottom: 0;" },
       btnBack,
-      btnNext,
       btnAuto,
+      btnNext,
       btnReload,
       el("label", { className: "graph-controls", style: "margin-left: auto;" }, "Tốc độ:", speedSelect)
     )
