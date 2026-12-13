@@ -1,157 +1,168 @@
-"""Pure 6-tuple Mealy Machine engine: M = (Q, Sigma, Omega, delta, lambda, q0)."""
+"""Bộ máy Mealy thuần Python gồm 6 thành phần: M = (Q, Sigma, Omega, delta, lambda, q0)."""
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from itertools import product
 from typing import Any
 
 
 @dataclass(frozen=True)
 class MealyOutput:
-    """Structured output symbol produced by lambda(q, sigma)."""
+    """Đối tượng đầu ra có cấu trúc do hàm xuất lambda(q, sigma) sinh ra."""
 
-    code: str
-    message: str
-    dispensed_product: str | None = None
-    refunded_amount: int = 0
-    rejected_coin: int = 0
-    missing_amount: int = 0
-    remaining_balance: int = 0
+    ma: str
+    thong_bao: str
+    san_pham_da_nha: str | None = None
+    tien_hoan_lai: int = 0
+    xu_bi_tu_choi: int = 0
+    tien_con_thieu: int = 0
+    so_du_con_lai: int = 0
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize output fields to a plain JSON-safe dictionary."""
-        return asdict(self)
+        """Chuyển thông tin đầu ra thành từ điển JSON chuẩn để trả về API."""
+        return {
+            "code": self.ma,
+            "message": self.thong_bao,
+            "dispensed_product": self.san_pham_da_nha,
+            "refunded_amount": self.tien_hoan_lai,
+            "rejected_coin": self.xu_bi_tu_choi,
+            "missing_amount": self.tien_con_thieu,
+            "remaining_balance": self.so_du_con_lai,
+        }
 
 
 @dataclass(frozen=True)
 class StepResult:
-    """Single Mealy transition record (q_prev, sigma) -> (q_next, omega)."""
+    """Kết quả một bước chuyển trạng thái (q_trước, sigma) -> (q_sau, omega)."""
 
-    prev_state: str
-    symbol: str
-    next_state: str
-    output: MealyOutput
+    trang_thai_truoc: str
+    ky_hieu: str
+    trang_thai_sau: str
+    dau_ra: MealyOutput
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize step transition and nested output."""
+        """Chuyển kết quả bước chạy và đầu ra lồng bên trong thành từ điển JSON."""
         return {
-            "prev_state": self.prev_state,
-            "symbol": self.symbol,
-            "next_state": self.next_state,
-            "output": self.output.to_dict(),
+            "prev_state": self.trang_thai_truoc,
+            "symbol": self.ky_hieu,
+            "next_state": self.trang_thai_sau,
+            "output": self.dau_ra.to_dict(),
         }
 
 
 class MealyMachine:
-    """Deterministic complete Mealy Machine M = (Q, Sigma, Omega, delta, lambda, q0)."""
+    """Máy Mealy tất định đầy đủ M = (Q, Sigma, Omega, delta, lambda, q0)."""
 
     def __init__(
         self,
-        states: list[str],
-        input_alphabet: list[str],
-        output_alphabet: set[str],
-        transitions: dict[tuple[str, str], str],
-        outputs: dict[tuple[str, str], MealyOutput],
-        initial_state: str,
+        tap_trang_thai: list[str],
+        bang_chu_cai_vao: list[str],
+        bang_chu_cai_ra: set[str],
+        ham_chuyen: dict[tuple[str, str], str],
+        ham_xuat: dict[tuple[str, str], MealyOutput],
+        trang_thai_dau: str,
     ) -> None:
-        if not states or len(set(states)) != len(states):
+        """Khởi tạo máy Mealy và kiểm tra tính đầy đủ, tính đóng của delta và lambda."""
+        if not tap_trang_thai or len(set(tap_trang_thai)) != len(tap_trang_thai):
             raise ValueError("Tập trạng thái Q không được rỗng hoặc trùng lặp.")
-        if not input_alphabet or len(set(input_alphabet)) != len(input_alphabet):
+        if not bang_chu_cai_vao or len(set(bang_chu_cai_vao)) != len(bang_chu_cai_vao):
             raise ValueError("Bảng chữ cái vào Sigma không được rỗng hoặc trùng lặp.")
 
-        states_set = set(states)
-        if initial_state not in states_set:
-            raise ValueError(f"Trạng thái đầu q0={initial_state!r} không thuộc Q.")
+        tap_trang_thai_set = set(tap_trang_thai)
+        if trang_thai_dau not in tap_trang_thai_set:
+            raise ValueError(f"Trạng thái đầu q0={trang_thai_dau!r} không thuộc Q.")
 
-        for state, symbol in product(states, input_alphabet):
-            key = (state, symbol)
-            if key not in transitions:
-                raise ValueError(f"Thiếu hàm chuyển delta({state}, {symbol}).")
-            if key not in outputs:
-                raise ValueError(f"Thiếu hàm xuất lambda({state}, {symbol}).")
-            next_state = transitions[key]
-            if next_state not in states_set:
-                raise ValueError(f"Trạng thái đích {next_state!r} không thuộc Q.")
-            out = outputs[key]
-            if not isinstance(out, MealyOutput) or out.code not in output_alphabet:
-                raise ValueError(f"Mã đầu ra {getattr(out, 'code', out)!r} không thuộc Omega.")
+        for trang_thai, ky_hieu in product(tap_trang_thai, bang_chu_cai_vao):
+            cap_khoa = (trang_thai, ky_hieu)
+            if cap_khoa not in ham_chuyen:
+                raise ValueError(f"Thiếu hàm chuyển delta({trang_thai}, {ky_hieu}).")
+            if cap_khoa not in ham_xuat:
+                raise ValueError(f"Thiếu hàm xuất lambda({trang_thai}, {ky_hieu}).")
+            trang_thai_dich = ham_chuyen[cap_khoa]
+            if trang_thai_dich not in tap_trang_thai_set:
+                raise ValueError(f"Trạng thái đích {trang_thai_dich!r} không thuộc Q.")
+            dau_ra = ham_xuat[cap_khoa]
+            if not isinstance(dau_ra, MealyOutput) or dau_ra.ma not in bang_chu_cai_ra:
+                raise ValueError(f"Mã đầu ra {getattr(dau_ra, 'ma', dau_ra)!r} không thuộc Omega.")
 
-        self.states = list(states)
-        self.input_alphabet = list(input_alphabet)
-        self.output_alphabet = set(output_alphabet)
-        self.transitions = dict(transitions)
-        self.outputs = dict(outputs)
-        self.initial_state = initial_state
-        self.current_state = initial_state
+        self.tap_trang_thai = list(tap_trang_thai)
+        self.bang_chu_cai_vao = list(bang_chu_cai_vao)
+        self.bang_chu_cai_ra = set(bang_chu_cai_ra)
+        self.ham_chuyen = dict(ham_chuyen)
+        self.ham_xuat = dict(ham_xuat)
+        self.trang_thai_dau = trang_thai_dau
+        self.trang_thai_hien_tai = trang_thai_dau
 
-        self._states_set = states_set
-        self._alphabet_set = set(input_alphabet)
+        self._tap_trang_thai_set = tap_trang_thai_set
+        self._bang_chu_cai_set = set(bang_chu_cai_vao)
 
-    def step(self, symbol: str) -> StepResult:
-        """Execute one transition from current_state and advance current_state."""
-        if symbol not in self._alphabet_set:
-            raise ValueError(f"Ký hiệu đầu vào không hợp lệ: {symbol!r}.")
-        prev_state = self.current_state
-        next_state = self.transitions[(prev_state, symbol)]
-        output = self.outputs[(prev_state, symbol)]
-        self.current_state = next_state
+    def step(self, ky_hieu: str) -> StepResult:
+        """Thực thi một bước chuyển từ trạng thái hiện tại và cập nhật trạng thái mới."""
+        if ky_hieu not in self._bang_chu_cai_set:
+            raise ValueError(f"Ký hiệu đầu vào không hợp lệ: {ky_hieu!r}.")
+        trang_thai_truoc = self.trang_thai_hien_tai
+        trang_thai_sau = self.ham_chuyen[(trang_thai_truoc, ky_hieu)]
+        dau_ra = self.ham_xuat[(trang_thai_truoc, ky_hieu)]
+        self.trang_thai_hien_tai = trang_thai_sau
         return StepResult(
-            prev_state=prev_state,
-            symbol=symbol,
-            next_state=next_state,
-            output=output,
+            trang_thai_truoc=trang_thai_truoc,
+            ky_hieu=ky_hieu,
+            trang_thai_sau=trang_thai_sau,
+            dau_ra=dau_ra,
         )
 
-    def simulate(self, symbols: list[str], start_state: str | None = None) -> list[StepResult]:
-        """Run a pure trace without mutating self.current_state."""
-        state = self.current_state if start_state is None else start_state
-        if state not in self._states_set:
-            raise ValueError(f"Trạng thái bắt đầu không hợp lệ: {state!r}.")
-        for symbol in symbols:
-            if symbol not in self._alphabet_set:
-                raise ValueError(f"Ký hiệu đầu vào không hợp lệ: {symbol!r}.")
+    def simulate(
+        self, danh_sach_ky_hieu: list[str], trang_thai_bat_dau: str | None = None
+    ) -> list[StepResult]:
+        """Mô phỏng thuần túy một chuỗi đầu vào mà không làm thay đổi trạng thái hiện tại."""
+        trang_thai = self.trang_thai_hien_tai if trang_thai_bat_dau is None else trang_thai_bat_dau
+        if trang_thai not in self._tap_trang_thai_set:
+            raise ValueError(f"Trạng thái bắt đầu không hợp lệ: {trang_thai!r}.")
+        for ky_hieu in danh_sach_ky_hieu:
+            if ky_hieu not in self._bang_chu_cai_set:
+                raise ValueError(f"Ký hiệu đầu vào không hợp lệ: {ky_hieu!r}.")
 
-        trace: list[StepResult] = []
-        for symbol in symbols:
-            next_state = self.transitions[(state, symbol)]
-            output = self.outputs[(state, symbol)]
-            trace.append(
+        chuoi_buoc: list[StepResult] = []
+        for ky_hieu in danh_sach_ky_hieu:
+            trang_thai_sau = self.ham_chuyen[(trang_thai, ky_hieu)]
+            dau_ra = self.ham_xuat[(trang_thai, ky_hieu)]
+            chuoi_buoc.append(
                 StepResult(
-                    prev_state=state,
-                    symbol=symbol,
-                    next_state=next_state,
-                    output=output,
+                    trang_thai_truoc=trang_thai,
+                    ky_hieu=ky_hieu,
+                    trang_thai_sau=trang_thai_sau,
+                    dau_ra=dau_ra,
                 )
             )
-            state = next_state
-        return trace
+            trang_thai = trang_thai_sau
+        return chuoi_buoc
 
-    def reset(self, state: str | None = None) -> str:
-        """Reset current_state to initial_state or a validated target state."""
-        target = self.initial_state if state is None else state
-        if target not in self._states_set:
-            raise ValueError(f"Trạng thái reset không hợp lệ: {target!r}.")
-        self.current_state = target
-        return self.current_state
+    def reset(self, trang_thai_dich: str | None = None) -> str:
+        """Đưa máy về trạng thái đầu q0 hoặc một trạng thái hợp lệ chỉ định."""
+        trang_thai_muc_tieu = self.trang_thai_dau if trang_thai_dich is None else trang_thai_dich
+        if trang_thai_muc_tieu not in self._tap_trang_thai_set:
+            raise ValueError(f"Trạng thái reset không hợp lệ: {trang_thai_muc_tieu!r}.")
+        self.trang_thai_hien_tai = trang_thai_muc_tieu
+        return self.trang_thai_hien_tai
 
     def transition_table(self) -> list[dict[str, Any]]:
-        """Export ordered delta/lambda rows for UI table and graph rendering."""
-        rows: list[dict[str, Any]] = []
-        for state in self.states:
-            cells = {
-                symbol: {
-                    "next_state": self.transitions[(state, symbol)],
-                    "output": self.outputs[(state, symbol)].to_dict(),
+        """Xuất bảng hàm chuyển delta và hàm xuất lambda theo thứ tự trạng thái."""
+        danh_sach_dong: list[dict[str, Any]] = []
+        for trang_thai in self.tap_trang_thai:
+            cac_o = {
+                ky_hieu: {
+                    "next_state": self.ham_chuyen[(trang_thai, ky_hieu)],
+                    "output": self.ham_xuat[(trang_thai, ky_hieu)].to_dict(),
                 }
-                for symbol in self.input_alphabet
+                for ky_hieu in self.bang_chu_cai_vao
             }
-            rows.append(
+            danh_sach_dong.append(
                 {
-                    "state": state,
-                    "is_start": state == self.initial_state,
-                    "is_current": state == self.current_state,
-                    "cells": cells,
+                    "state": trang_thai,
+                    "is_start": trang_thai == self.trang_thai_dau,
+                    "is_current": trang_thai == self.trang_thai_hien_tai,
+                    "cells": cac_o,
                 }
             )
-        return rows
+        return danh_sach_dong

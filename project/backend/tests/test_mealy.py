@@ -1,95 +1,106 @@
+"""Kiểm thử đơn vị và kiểm thử tính chất cho bộ máy Mealy thuần Python."""
+
 import random
 import pytest
 from backend.mealy import MealyMachine, MealyOutput, StepResult
 
 
-def _make_sample_mealy() -> MealyMachine:
-    states = ["0k", "5k", "10k"]
-    alphabet = ["COIN_5K", "BUY_5K", "REFUND"]
-    output_alphabet = {"ACCEPTED", "DISPENSE", "INSUFFICIENT", "REFUNDED", "NOOP"}
-    transitions = {
+def _tao_may_mealy_mau() -> MealyMachine:
+    """Tạo máy Mealy mẫu 3 trạng thái để dùng cho các ca kiểm thử đơn vị."""
+    tap_trang_thai = ["0k", "5k", "10k"]
+    bang_chu_cai = ["COIN_5K", "BUY_5K", "REFUND"]
+    bang_chu_cai_ra = {"ACCEPTED", "DISPENSE", "INSUFFICIENT", "REFUNDED", "NOOP"}
+    ham_chuyen = {
         ("0k", "COIN_5K"): "5k", ("0k", "BUY_5K"): "0k", ("0k", "REFUND"): "0k",
         ("5k", "COIN_5K"): "10k", ("5k", "BUY_5K"): "0k", ("5k", "REFUND"): "0k",
         ("10k", "COIN_5K"): "10k", ("10k", "BUY_5K"): "5k", ("10k", "REFUND"): "0k",
     }
-    outputs = {
+    ham_xuat = {
         ("0k", "COIN_5K"): MealyOutput("ACCEPTED", "+5k"),
-        ("0k", "BUY_5K"): MealyOutput("INSUFFICIENT", "Thieu 5k", missing_amount=5000),
+        ("0k", "BUY_5K"): MealyOutput("INSUFFICIENT", "Thiếu 5k", tien_con_thieu=5000),
         ("0k", "REFUND"): MealyOutput("NOOP", "0k"),
         ("5k", "COIN_5K"): MealyOutput("ACCEPTED", "+5k"),
-        ("5k", "BUY_5K"): MealyOutput("DISPENSE", "Nha hang", dispensed_product="WATER", remaining_balance=0),
-        ("5k", "REFUND"): MealyOutput("REFUNDED", "Hoan 5k", refunded_amount=5000),
-        ("10k", "COIN_5K"): MealyOutput("NOOP", "Max", rejected_coin=5000),
-        ("10k", "BUY_5K"): MealyOutput("DISPENSE", "Nha hang", dispensed_product="WATER", remaining_balance=5000),
-        ("10k", "REFUND"): MealyOutput("REFUNDED", "Hoan 10k", refunded_amount=10000),
+        ("5k", "BUY_5K"): MealyOutput("DISPENSE", "Nhả hàng", san_pham_da_nha="WATER", so_du_con_lai=0),
+        ("5k", "REFUND"): MealyOutput("REFUNDED", "Hoàn 5k", tien_hoan_lai=5000),
+        ("10k", "COIN_5K"): MealyOutput("NOOP", "Đạt trần", xu_bi_tu_choi=5000),
+        ("10k", "BUY_5K"): MealyOutput("DISPENSE", "Nhả hàng", san_pham_da_nha="WATER", so_du_con_lai=5000),
+        ("10k", "REFUND"): MealyOutput("REFUNDED", "Hoàn 10k", tien_hoan_lai=10000),
     }
-    return MealyMachine(states, alphabet, output_alphabet, transitions, outputs, "0k")
+    return MealyMachine(tap_trang_thai, bang_chu_cai, bang_chu_cai_ra, ham_chuyen, ham_xuat, "0k")
 
 
 def test_mealy_validates_totality_closure_and_initial_state():
-    m = _make_sample_mealy()
-    bad_transitions = dict(m.transitions)
-    del bad_transitions[("10k", "REFUND")]
+    """Đảm bảo MealyMachine từ chối hàm thiếu cặp, đích ngoài Q, mã ngoài Omega hoặc q0 sai."""
+    may = _tao_may_mealy_mau()
+    ham_chuyen_thieu = dict(may.ham_chuyen)
+    del ham_chuyen_thieu[("10k", "REFUND")]
     with pytest.raises(ValueError):
-        MealyMachine(m.states, m.input_alphabet, m.output_alphabet, bad_transitions, m.outputs, "0k")
+        MealyMachine(may.tap_trang_thai, may.bang_chu_cai_vao, may.bang_chu_cai_ra, ham_chuyen_thieu, may.ham_xuat, "0k")
 
-    bad_target = {**m.transitions, ("0k", "REFUND"): "99k"}
+    ham_chuyen_sai_dich = {**may.ham_chuyen, ("0k", "REFUND"): "99k"}
     with pytest.raises(ValueError):
-        MealyMachine(m.states, m.input_alphabet, m.output_alphabet, bad_target, m.outputs, "0k")
+        MealyMachine(may.tap_trang_thai, may.bang_chu_cai_vao, may.bang_chu_cai_ra, ham_chuyen_sai_dich, may.ham_xuat, "0k")
 
-    bad_output = {**m.outputs, ("0k", "REFUND"): MealyOutput("UNKNOWN", "bad")}
+    ham_xuat_sai_ma = {**may.ham_xuat, ("0k", "REFUND"): MealyOutput("UNKNOWN", "lỗi")}
     with pytest.raises(ValueError):
-        MealyMachine(m.states, m.input_alphabet, m.output_alphabet, m.transitions, bad_output, "0k")
+        MealyMachine(may.tap_trang_thai, may.bang_chu_cai_vao, may.bang_chu_cai_ra, may.ham_chuyen, ham_xuat_sai_ma, "0k")
 
     with pytest.raises(ValueError):
-        MealyMachine(m.states, m.input_alphabet, m.output_alphabet, m.transitions, m.outputs, "99k")
+        MealyMachine(may.tap_trang_thai, may.bang_chu_cai_vao, may.bang_chu_cai_ra, may.ham_chuyen, may.ham_xuat, "99k")
 
 
 def test_mealy_step_reset_and_invalid_symbol_no_mutation():
-    m = _make_sample_mealy()
-    res = m.step("COIN_5K")
-    assert isinstance(res, StepResult)
-    assert res.prev_state == "0k" and res.next_state == "5k"
-    assert m.current_state == "5k"
+    """Kiểm tra step, reset và đảm bảo ký hiệu lạ không làm thay đổi trạng thái."""
+    may = _tao_may_mealy_mau()
+    ket_qua = may.step("COIN_5K")
+    assert isinstance(ket_qua, StepResult)
+    assert ket_qua.trang_thai_truoc == "0k" and ket_qua.trang_thai_sau == "5k"
+    assert may.trang_thai_hien_tai == "5k"
 
     with pytest.raises(ValueError):
-        m.step("INVALID")
-    assert m.current_state == "5k"
+        may.step("INVALID")
+    assert may.trang_thai_hien_tai == "5k"
 
-    assert m.reset() == "0k"
-    assert m.current_state == "0k"
+    assert may.reset() == "0k"
+    assert may.trang_thai_hien_tai == "0k"
 
 
 def test_mealy_simulate_is_pure_and_rejects_bad_sequence_upfront():
-    m = _make_sample_mealy()
-    m.step("COIN_5K")
-    assert m.simulate([]) == []
-    trace = m.simulate(["COIN_5K", "BUY_5K"], start_state="0k")
-    assert [r.next_state for r in trace] == ["5k", "0k"]
-    assert m.current_state == "5k"
+    """Kiểm tra simulate() không biến đổi trạng thái và từ chối chuỗi có ký hiệu lạ ngay từ đầu."""
+    may = _tao_may_mealy_mau()
+    may.step("COIN_5K")
+    assert may.simulate([]) == []
+    vet_chay = may.simulate(["COIN_5K", "BUY_5K"], trang_thai_bat_dau="0k")
+    assert [buoc.trang_thai_sau for buoc in vet_chay] == ["5k", "0k"]
+    assert may.trang_thai_hien_tai == "5k"
 
     with pytest.raises(ValueError):
-        m.simulate(["COIN_5K", "BAD_SYM"])
-    assert m.current_state == "5k"
+        may.simulate(["COIN_5K", "BAD_SYM"])
+    assert may.trang_thai_hien_tai == "5k"
 
 
 def test_mealy_property_totality_closure_and_table_equivalence():
-    rng = random.Random(42)
-    for trial in range(30):
-        n_states = rng.randint(2, 6)
-        n_syms = rng.randint(2, 5)
-        states = [f"q{i}" for i in range(n_states)]
-        alphabet = [f"s{j}" for j in range(n_syms)]
-        out_alpha = {"A", "B", "C"}
-        trans = {(q, s): rng.choice(states) for q in states for s in alphabet}
-        outs = {(q, s): MealyOutput(rng.choice(sorted(out_alpha)), f"{q}-{s}") for q in states for s in alphabet}
-        m = MealyMachine(states, alphabet, out_alpha, trans, outs, states[0])
+    """Property test: mọi bước chạy ngẫu nhiên phải khớp hoàn toàn với bảng chuyển trạng thái."""
+    bo_sinh = random.Random(42)
+    for _ in range(30):
+        so_trang_thai = bo_sinh.randint(2, 6)
+        so_ky_hieu = bo_sinh.randint(2, 5)
+        tap_trang_thai = [f"q{i}" for i in range(so_trang_thai)]
+        bang_chu_cai = [f"s{j}" for j in range(so_ky_hieu)]
+        bang_chu_cai_ra = {"A", "B", "C"}
+        ham_chuyen = {(q, s): bo_sinh.choice(tap_trang_thai) for q in tap_trang_thai for s in bang_chu_cai}
+        ham_xuat = {
+            (q, s): MealyOutput(bo_sinh.choice(sorted(bang_chu_cai_ra)), f"{q}-{s}")
+            for q in tap_trang_thai
+            for s in bang_chu_cai
+        }
+        may = MealyMachine(tap_trang_thai, bang_chu_cai, bang_chu_cai_ra, ham_chuyen, ham_xuat, tap_trang_thai[0])
         for _ in range(40):
-            sym = rng.choice(alphabet)
-            table_before = {row["state"]: row["cells"] for row in m.transition_table()}
-            q_before = m.current_state
-            step_res = m.step(sym)
-            cell = table_before[q_before][sym]
-            assert step_res.next_state == cell["next_state"]
-            assert step_res.output.code == cell["output"]["code"]
-            assert m.current_state in states
+            ky_hieu = bo_sinh.choice(bang_chu_cai)
+            bang_truoc = {dong["state"]: dong["cells"] for dong in may.transition_table()}
+            q_truoc = may.trang_thai_hien_tai
+            ket_qua = may.step(ky_hieu)
+            o_bang = bang_truoc[q_truoc][ky_hieu]
+            assert ket_qua.trang_thai_sau == o_bang["next_state"]
+            assert ket_qua.dau_ra.ma == o_bang["output"]["code"]
+            assert may.trang_thai_hien_tai in tap_trang_thai
