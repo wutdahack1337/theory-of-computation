@@ -489,16 +489,10 @@ function renderTab3() {
     "Khôi phục mặc định"
   );
 
-  const meta = st.automaton_meta;
   const card = el(
     "div",
     { className: "card" },
     el("div", { className: "card-header" }, el("h2", {}, "3. Cấu hình")),
-    el(
-      "p",
-      { className: "notice-banner" },
-      `Automat hiện tại: |Q| = ${meta.num_states} trạng thái, |Σ| = ${meta.num_inputs} đầu vào, tổng số chuyển trạng thái |Q × Σ| = ${meta.num_states * meta.num_inputs}. Lưu cấu hình mới sẽ đưa phiên về 0k và tái sinh Mealy Machine.`
-    ),
     errorBanner,
     el(
       "div",
