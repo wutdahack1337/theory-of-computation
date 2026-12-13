@@ -1,4 +1,4 @@
-"""Bộ máy Mealy thuần Python gồm 6 thành phần: M = (Q, Sigma, Omega, delta, lambda, q0)."""
+"""Bộ máy Mealy Machine thuần Python gồm 6 thành phần: M = (Q, Sigma, Omega, delta, lambda, q0)."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ class StepResult:
 
 
 class MealyMachine:
-    """Máy Mealy tất định đầy đủ M = (Q, Sigma, Omega, delta, lambda, q0)."""
+    """Mealy Machine tất định đầy đủ M = (Q, Sigma, Omega, delta, lambda, q0)."""
 
     def __init__(
         self,
@@ -63,7 +63,7 @@ class MealyMachine:
         ham_xuat: dict[tuple[str, str], MealyOutput],
         trang_thai_dau: str,
     ) -> None:
-        """Khởi tạo máy Mealy và kiểm tra tính đầy đủ, tính đóng của delta và lambda."""
+        """Khởi tạo Mealy Machine và kiểm tra tính đầy đủ, tính đóng của hàm chuyển delta và hàm xuất lambda."""
         if not tap_trang_thai or len(set(tap_trang_thai)) != len(tap_trang_thai):
             raise ValueError("Tập trạng thái Q không được rỗng hoặc trùng lặp.")
         if not bang_chu_cai_vao or len(set(bang_chu_cai_vao)) != len(bang_chu_cai_vao):
