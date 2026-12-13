@@ -1,19 +1,15 @@
 <!DOCTYPE html>
 <html lang="vi">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Máy Bán Hàng Tự Động</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
-
 <body>
   <header class="topbar">
-    <div class="brand">
-      <h1>Máy Bán Hàng Tự Động</h1>
-    </div>
-    <div class="topbar-actions">
+    <h1>Máy Bán Hàng Tự Động</h1>
+    <div class="flex-row">
       <button id="btn-global-reset" type="button" class="btn btn-secondary">Reset máy</button>
       <span id="backend-status" class="status-pill offline">Đang kết nối...</span>
     </div>
@@ -32,7 +28,28 @@
 
   <main id="workspace" class="workspace">
     <section id="tab-stage" class="tab-stage">
-      <div id="tab-1" class="tab-panel active"></div>
+      <div id="tab-1" class="tab-panel active">
+        <div class="card">
+          <h2>1. Giới thiệu &amp; Hướng dẫn sử dụng</h2>
+          <p>Mô phỏng Máy bán hàng tự động theo mô hình Mealy Machine M = (Q, Σ, Ω, δ, λ, q₀), tách biệt Backend (FastAPI) và Frontend (Web App).</p>
+          <ul>
+            <li>Q: các mức số dư hiện có trong máy (mặc định 0k..50k; q₀ = 0k).</li>
+            <li>Σ: nạp tiền (COIN_*), mua hàng (BUY_*) và hoàn tiền (REFUND).</li>
+            <li>δ(q, σ), λ(q, σ): phụ thuộc đồng thời vào số dư, giá món và tồn kho.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Hướng dẫn sử dụng</h3>
+          <ol>
+            <li>Tab 2 — Máy bán hàng: nạp xu, mua nước (tiền thừa giữ lại trong số dư đến khi bấm REFUND).</li>
+            <li>Tab 3 — Cấu hình: chỉnh hạn mức tối đa, mệnh giá nhận, giá/tồn kho/bật-tắt sản phẩm và nạp kho.</li>
+            <li>Tab 4 — Bảng chuyển trạng thái: xem ma trận δ(q, σ) và λ(q, σ), tô sáng ô vừa chạy.</li>
+            <li>Tab 5 — Kiểm thử chuỗi: nhập chuỗi ký hiệu bất kỳ để chạy toàn bộ hoặc từng bước.</li>
+            <li>Tab 6 — Kịch bản mẫu: phát từng bước hoặc tự động các tình huống tiêu biểu.</li>
+          </ol>
+          <p class="notice-banner" style="margin:10px 0 0">Đồ thị trạng thái &amp; Nhật ký bước chạy luôn hiển thị bên cạnh ở các tab 2, 5 và 6.</p>
+        </div>
+      </div>
       <div id="tab-2" class="tab-panel"></div>
       <div id="tab-3" class="tab-panel"></div>
       <div id="tab-4" class="tab-panel"></div>
@@ -44,7 +61,7 @@
       <div class="card">
         <div class="card-header">
           <h2>Đồ thị trạng thái (Mealy)</h2>
-          <div class="graph-controls">
+          <div class="flex-row graph-controls">
             <label for="graph-mode">Hiển thị:</label>
             <select id="graph-mode">
               <option value="compact">Chế độ gọn</option>
@@ -54,41 +71,27 @@
             <select id="graph-symbol-filter" class="hidden" aria-label="Chọn ký hiệu lọc"></select>
           </div>
         </div>
-        <div class="svg-wrap">
-          <svg id="state-graph-svg" class="state-graph-svg" viewBox="0 0 620 380"></svg>
-        </div>
+        <div class="svg-wrap"><svg id="state-graph-svg" class="state-graph-svg" viewBox="0 0 620 380"></svg></div>
         <p class="graph-legend">
-          <span class="dot current"></span> Trạng thái hiện tại &nbsp;
-          <span class="dot start"></span> Trạng thái đầu (0k) &nbsp;
-          <span class="line-last"></span> Bước chuyển vừa chạy (σ / λ)
+          <span class="dot current"></span> Trạng thái hiện tại
+          <span class="dot start"></span> Trạng thái đầu (0k)
+          <span class="line-last"></span> Bước vừa chạy (σ / λ)
         </p>
       </div>
-
       <div class="card">
         <div class="card-header">
           <h2>Nhật ký bước chạy</h2>
           <button id="btn-clear-log" type="button" class="btn btn-small btn-secondary">Xóa log</button>
         </div>
         <div class="log-scroll">
-          <table class="data-table log-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>q trước</th>
-                <th>Input σ</th>
-                <th>q sau</th>
-                <th>Output λ</th>
-                <th>Thông báo</th>
-              </tr>
-            </thead>
+          <table class="data-table">
+            <thead><tr><th>#</th><th>q trước</th><th>Input σ</th><th>q sau</th><th>Output λ</th><th>Thông báo</th></tr></thead>
             <tbody id="log-tbody"></tbody>
           </table>
         </div>
       </div>
     </aside>
   </main>
-
   <script type="module" src="./app.js"></script>
 </body>
-
 </html>

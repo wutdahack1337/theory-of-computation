@@ -1,98 +1,36 @@
-/**
- * Client gọi REST API từ backend FastAPI tách biệt.
- */
+/** Client gọi REST API từ backend FastAPI tách biệt. */
 
-const defaultHost =
-  typeof window !== "undefined" && window.location && window.location.hostname
-    ? window.location.hostname
-    : "127.0.0.1";
-
-export const API_BASE =
-  typeof window !== "undefined" && window.__API_BASE__
-    ? window.__API_BASE__
-    : `http://${defaultHost}:8000`;
+const host = typeof window !== "undefined" && window.location?.hostname ? window.location.hostname : "127.0.0.1";
+export const API_BASE = typeof window !== "undefined" && window.__API_BASE__ ? window.__API_BASE__ : `http://${host}:8000`;
 
 export function extractErrorMessage(data, status) {
-  const detail = data?.detail;
-  if (Array.isArray(detail)) {
-    const msgs = detail.map((item) => item?.msg || JSON.stringify(item)).filter(Boolean);
-    if (msgs.length > 0) return msgs.join("; ");
-  } else if (typeof detail === "string" && detail.trim()) {
-    return detail;
-  }
+  const d = data?.detail;
+  if (Array.isArray(d)) {
+    const msgs = d.map((i) => i?.msg || JSON.stringify(i)).filter(Boolean);
+    if (msgs.length) return msgs.join("; ");
+  } else if (typeof d === "string" && d.trim()) return d;
   return `Lỗi HTTP ${status}`;
 }
 
-async function request(path, options = {}) {
+async function req(path, method = "GET", body) {
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
+    method,
+    headers: { "Content-Type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(extractErrorMessage(data, res.status));
-  }
+  if (!res.ok) throw new Error(extractErrorMessage(data, res.status));
   return data;
 }
 
-export function fetchState() {
-  return request("/api/state");
-}
-
-export function postStep(symbol) {
-  return request("/api/step", {
-    method: "POST",
-    body: JSON.stringify({ symbol }),
-  });
-}
-
-export function postRunSequence(symbols, resetFirst = true, dryRun = false) {
-  return request("/api/run-sequence", {
-    method: "POST",
-    body: JSON.stringify({
-      symbols,
-      reset_first: resetFirst,
-      dry_run: dryRun,
-    }),
-  });
-}
-
-export function postReset(factoryReset = false) {
-  return request("/api/reset", {
-    method: "POST",
-    body: JSON.stringify({ factory_reset: factoryReset }),
-  });
-}
-
-export function postClearLog() {
-  return request("/api/clear-log", { method: "POST" });
-}
-
-export function fetchTable() {
-  return request("/api/table");
-}
-
-export function putConfig(config) {
-  return request("/api/config", {
-    method: "PUT",
-    body: JSON.stringify(config),
-  });
-}
-
-export function postRestock(code, amount) {
-  return request("/api/restock", {
-    method: "POST",
-    body: JSON.stringify({ code, amount }),
-  });
-}
-
-export function fetchScenarios() {
-  return request("/api/scenarios");
-}
-
-export function postLoadScenario(scenarioId) {
-  return request(`/api/scenarios/${encodeURIComponent(scenarioId)}/load`, {
-    method: "POST",
-  });
-}
+export const fetchState = () => req("/api/state");
+export const fetchTable = () => req("/api/table");
+export const fetchScenarios = () => req("/api/scenarios");
+export const postStep = (symbol) => req("/api/step", "POST", { symbol });
+export const postRunSequence = (symbols, reset_first = true, dry_run = false) =>
+  req("/api/run-sequence", "POST", { symbols, reset_first, dry_run });
+export const postReset = (factory_reset = false) => req("/api/reset", "POST", { factory_reset });
+export const postClearLog = () => req("/api/clear-log", "POST");
+export const putConfig = (config) => req("/api/config", "PUT", config);
+export const postRestock = (code, amount) => req("/api/restock", "POST", { code, amount });
+export const postLoadScenario = (id) => req(`/api/scenarios/${encodeURIComponent(id)}/load`, "POST");
