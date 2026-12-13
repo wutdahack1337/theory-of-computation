@@ -10,27 +10,29 @@ from backend.vending import (
 )
 
 
-def _assert_all_invariants(vm: VendingMachine) -> None:
-    """Kiểm tra toàn bộ 5 bất biến trên trạng thái hiện tại của máy."""
+def _assert_all_invariants(
+    vm: VendingMachine,
+    expected_balance: int | None = None,
+    expected_stocks: dict[str, int] | None = None,
+) -> None:
+    """Kiểm tra toàn bộ các bất biến trên trạng thái hiện tại của máy."""
     state = vm.get_state()
     table = vm.get_table()
-    acc = state["accounting"]
     balance = state["balance"]
     max_balance = state["max_balance"]
 
-    # 1. Bảo toàn tiền (Money Conservation)
-    assert acc["total_inserted"] == (
-        balance + acc["revenue"] + acc["total_refunded"] + acc["total_rejected"]
-    )
+    assert "accounting" not in state
+    assert "stock_tracking" not in state
 
-    # 2. Bảo toàn tồn kho (Stock Conservation)
-    tracking = state["stock_tracking"]
+    # 1. Bảo toàn tiền (đối chiếu với bộ theo dõi độc lập nếu có)
+    if expected_balance is not None:
+        assert balance == expected_balance
+
+    # 2. Bảo toàn tồn kho
     for prod in state["products"]:
-        code = prod["code"]
         assert prod["stock"] >= 0
-        t = tracking[code]
-        assert t["current"] == prod["stock"]
-        assert t["baseline"] + t["restocked"] == t["current"] + t["sold"]
+        if expected_stocks is not None:
+            assert prod["stock"] == expected_stocks[prod["code"]]
 
     # 3. Đồng bộ trạng thái Mealy và số dư (State-Balance Sync)
     assert state["current_state"] == f"{balance // 1000}k"
@@ -83,9 +85,7 @@ def test_max_balance_overflow_rejects_coin_without_losing_money():
 
     st = vm.get_state()
     assert st["balance"] == 40000
-    assert st["accounting"]["total_inserted"] == 60000
-    assert st["accounting"]["total_rejected"] == 20000
-    _assert_all_invariants(vm)
+    _assert_all_invariants(vm, expected_balance=40000)
 
 
 def test_mid_sequence_stock_exhaustion_and_dry_run_isolation():
@@ -259,7 +259,13 @@ def test_property_fuzz_all_invariants_across_250_sequences():
 
     for _ in range(250):
         vm.reset(factory_reset=True)
-        _assert_all_invariants(vm)
+        shadow_inserted = 0
+        shadow_spent = 0
+        shadow_refunded = 0
+        shadow_rejected = 0
+        shadow_stock = {p["code"]: p["stock"] for p in vm.get_state()["products"]}
+        _assert_all_invariants(vm, expected_balance=0, expected_stocks=shadow_stock)
+
         for _ in range(50):
             op = rng.choices(
                 ["step", "restock", "reset", "config", "scenario", "clear_log"],
@@ -268,21 +274,45 @@ def test_property_fuzz_all_invariants_across_250_sequences():
             )[0]
 
             if op == "step":
-                alphabet = vm.get_state()["automaton_meta"]["alphabet"]
+                st_before = vm.get_state()
+                alphabet = st_before["automaton_meta"]["alphabet"]
+                prices = {p["code"]: p["price"] for p in st_before["products"]}
                 sym = rng.choice(alphabet)
-                q_before = vm.get_state()["current_state"]
+                q_before = st_before["current_state"]
                 table_before = {r["state"]: r["cells"] for r in vm.get_table()["rows"]}
                 expected_cell = table_before[q_before][sym]
 
                 step_res = vm.step(sym)
                 assert step_res["next_state"] == expected_cell["next_state"]
                 assert step_res["output"]["code"] == expected_cell["output"]["code"]
+
+                out_code = step_res["output"]["code"]
+                if out_code == "COIN_ACCEPTED":
+                    shadow_inserted += int(sym.replace("COIN_", "").replace("K", "")) * 1000
+                elif out_code == "MAX_BALANCE_EXCEEDED":
+                    denom = step_res["output"]["rejected_coin"]
+                    shadow_inserted += denom
+                    shadow_rejected += denom
+                elif out_code == "DISPENSE":
+                    prod_code = step_res["output"]["dispensed_product"]
+                    shadow_spent += prices[prod_code]
+                    shadow_stock[prod_code] -= 1
+                elif out_code == "REFUNDED":
+                    shadow_refunded += step_res["output"]["refunded_amount"]
             elif op == "restock":
                 prods = vm.get_state()["products"]
                 target = rng.choice(["ALL"] + [p["code"] for p in prods])
-                vm.restock(target, rng.randint(0, 4))
+                amount = rng.randint(0, 4)
+                vm.restock(target, amount)
+                if target == "ALL":
+                    for code in shadow_stock:
+                        shadow_stock[code] += amount
+                else:
+                    shadow_stock[target] += amount
             elif op == "reset":
                 vm.reset(factory_reset=rng.choice([False, True]))
+                shadow_inserted = shadow_spent = shadow_refunded = shadow_rejected = 0
+                shadow_stock = {p["code"]: p["stock"] for p in vm.get_state()["products"]}
             elif op == "config":
                 max_b = rng.choice([20000, 30000, 50000, 80000, 100000])
                 denoms = rng.sample([10000, 20000, 50000], k=rng.randint(1, 3))
@@ -295,9 +325,14 @@ def test_property_fuzz_all_invariants_across_250_sequences():
                     price = rng.randrange(10000, max_b + 1, 10000)
                     prods.append(ProductConfig(p.code, p.name, price, rng.randint(0, 5), en))
                 vm.update_config(MachineConfig(max_b, sorted(denoms), prods))
+                shadow_inserted = shadow_spent = shadow_refunded = shadow_rejected = 0
+                shadow_stock = {p["code"]: p["stock"] for p in vm.get_state()["products"]}
             elif op == "scenario":
                 vm.load_scenario(rng.choice(scenario_ids))
+                shadow_inserted = shadow_spent = shadow_refunded = shadow_rejected = 0
+                shadow_stock = {p["code"]: p["stock"] for p in vm.get_state()["products"]}
             elif op == "clear_log":
                 vm.clear_log()
 
-            _assert_all_invariants(vm)
+            expected_bal = shadow_inserted - shadow_spent - shadow_refunded - shadow_rejected
+            _assert_all_invariants(vm, expected_balance=expected_bal, expected_stocks=shadow_stock)

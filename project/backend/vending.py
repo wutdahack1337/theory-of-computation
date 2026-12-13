@@ -221,7 +221,7 @@ def _validate_config(config: MachineConfig) -> MachineConfig:
 
 
 class VendingMachine:
-    """Quản lý trạng thái máy bán hàng, tồn kho, kế toán và MealyMachine động."""
+    """Quản lý trạng thái máy bán hàng, tồn kho và MealyMachine động."""
 
     def __init__(self, config: MachineConfig | None = None) -> None:
         initial = default_machine_config() if config is None else config
@@ -239,15 +239,7 @@ class VendingMachine:
         }
         self._product_order = [p.code for p in config.products]
 
-        self._baseline_stock = {code: p.stock for code, p in self._products.items()}
-        self._restocked = {code: 0 for code in self._product_order}
-        self._sold_count = {code: 0 for code in self._product_order}
-
         self.balance = 0
-        self.total_inserted = 0
-        self.revenue = 0
-        self.total_refunded = 0
-        self.total_rejected = 0
         self.last_step: dict[str, Any] | None = None
         self.log: list[dict[str, Any]] = []
 
@@ -342,28 +334,16 @@ class VendingMachine:
         return machine
 
     def step(self, symbol: str) -> dict[str, Any]:
-        """Thực thi 1 ký hiệu đầu vào qua MealyMachine và cập nhật kế toán/tồn kho."""
+        """Thực thi 1 ký hiệu đầu vào qua MealyMachine và cập nhật số dư/tồn kho."""
         result = self.mealy.step(symbol)
         out = result.output
+        self.balance = out.remaining_balance
 
-        if out.code == "COIN_ACCEPTED":
-            denom = int(symbol.replace("COIN_", "").replace("K", "")) * 1000
-            self.balance += denom
-            self.total_inserted += denom
-        elif out.code == "MAX_BALANCE_EXCEEDED":
-            self.total_inserted += out.rejected_coin
-            self.total_rejected += out.rejected_coin
-        elif out.code == "DISPENSE" and out.dispensed_product is not None:
+        if out.code == "DISPENSE" and out.dispensed_product is not None:
             prod = self._products[out.dispensed_product]
             prod.stock -= 1
-            self._sold_count[prod.code] += 1
-            self.revenue += prod.price
-            self.balance = out.remaining_balance
             if prod.stock == 0:
                 self.mealy = self._build_mealy(current_state=self.mealy.current_state)
-        elif out.code == "REFUNDED":
-            self.total_refunded += out.refunded_amount
-            self.balance = 0
 
         entry = {
             "step": len(self.log) + 1,
@@ -445,7 +425,6 @@ class VendingMachine:
         if amount > 0:
             for item_code in targets:
                 self._products[item_code].stock += amount
-                self._restocked[item_code] += amount
             self.mealy = self._build_mealy(current_state=self.mealy.current_state)
 
         return self.get_state()
@@ -470,19 +449,13 @@ class VendingMachine:
         return {"state": self.get_state(), "scenario": scenario.to_dict()}
 
     def get_state(self) -> dict[str, Any]:
-        """Xuất toàn bộ snapshot trạng thái, sản phẩm, kế toán và nhật ký."""
+        """Xuất toàn bộ snapshot trạng thái, sản phẩm và nhật ký."""
         return {
             "current_state": self.mealy.current_state,
             "balance": self.balance,
             "max_balance": self.max_balance,
             "denominations": list(self.denominations),
             "products": [self._products[c].to_dict() for c in self._product_order],
-            "accounting": {
-                "total_inserted": self.total_inserted,
-                "revenue": self.revenue,
-                "total_refunded": self.total_refunded,
-                "total_rejected": self.total_rejected,
-            },
             "last_step": copy.deepcopy(self.last_step),
             "log": copy.deepcopy(self.log),
             "automaton_meta": {
@@ -491,15 +464,6 @@ class VendingMachine:
                 "states": list(self.mealy.states),
                 "alphabet": list(self.mealy.input_alphabet),
                 "initial_state": self.mealy.initial_state,
-            },
-            "stock_tracking": {
-                code: {
-                    "baseline": self._baseline_stock[code],
-                    "restocked": self._restocked[code],
-                    "sold": self._sold_count[code],
-                    "current": self._products[code].stock,
-                }
-                for code in self._product_order
             },
         }
 

@@ -128,7 +128,7 @@ def test_api_reset_vs_clear_log():
     st_cleared = cleared.json()
     assert st_cleared["log"] == []
     assert st_cleared["balance"] == 10000
-    assert st_cleared["accounting"]["revenue"] == 10000
+    assert next(p for p in st_cleared["products"] if p["code"] == "AQUAFINA")["stock"] == 4
 
     # Đổi cấu hình max_balance=30000 để kiểm tra session reset giữ cấu hình đã lưu
     client.put(
