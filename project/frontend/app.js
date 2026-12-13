@@ -222,12 +222,6 @@ function setActiveTab(tabId) {
   renderPanel5();
 }
 
-function renderHeader() {
-  const pill = document.getElementById("header-state-pill");
-  if (!pill || !ui.state) return;
-  pill.textContent = `q = ${ui.state.current_state} | Số dư: ${formatVnd(ui.state.balance)}`;
-}
-
 // =====================================================================
 // Tab 1: Giới thiệu ngắn gọn & hướng dẫn sử dụng
 // =====================================================================
@@ -978,24 +972,6 @@ function renderTab7() {
     ui.tab7.playing ? "⏸ Tạm dừng" : "▶ Tự động chạy"
   );
 
-  const btnReload = el(
-    "button",
-    {
-      type: "button",
-      className: "btn btn-secondary",
-      disabled: !sc,
-      onClick: () => {
-        stopScenarioAutoplay(false);
-        runAction(async () => {
-          await postLoadScenario(sc.id);
-          ui.tab7.loadedId = sc.id;
-          ui.tab7.index = 0;
-        });
-      },
-    },
-    "↺ Nạp lại"
-  );
-
   const infoNodes = [];
   if (sc) {
     const chips = sc.symbols.map((sym, idx) => {
@@ -1041,7 +1017,6 @@ function renderTab7() {
       btnBack,
       btnAuto,
       btnNext,
-      btnReload,
       el("label", { className: "graph-controls", style: "margin-left: auto;" }, "Tốc độ:", speedSelect)
     )
   );
@@ -1050,7 +1025,6 @@ function renderTab7() {
 }
 
 function renderAll() {
-  renderHeader();
   renderTab1();
   renderTab2();
   renderTab3();
