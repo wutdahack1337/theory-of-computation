@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Máy Bán Hàng Tự Động — Mealy Machine</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Máy Bán Hàng Tự Động — Mealy Machine</h1>
+      <p class="subtitle">Mô hình Otomat hữu hạn có đầu ra M = (Q, Σ, Ω, δ, λ, q₀)</p>
+    </div>
+    <div class="topbar-actions">
+      <span id="backend-status" class="status-pill offline">Đang kết nối...</span>
+      <span id="header-state-pill" class="state-pill">q = 0k | Số dư: 0đ</span>
+      <button id="btn-global-reset" type="button" class="btn btn-secondary">Reset máy</button>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" aria-label="Điều hướng 7 màn hình">
+    <button type="button" class="tab-btn active" data-tab="1">1. Hướng dẫn</button>
+    <button type="button" class="tab-btn" data-tab="2">2. Máy bán hàng</button>
+    <button type="button" class="tab-btn" data-tab="3">3. Cấu hình &amp; Quản lý</button>
+    <button type="button" class="tab-btn" data-tab="4">4. Bảng chuyển trạng thái</button>
+    <button type="button" class="tab-btn" data-tab="5">5. Đồ thị &amp; Nhật ký</button>
+    <button type="button" class="tab-btn" data-tab="6">6. Kiểm thử chuỗi</button>
+    <button type="button" class="tab-btn" data-tab="7">7. Kịch bản mẫu</button>
+  </nav>
+
+  <div id="global-error" class="alert-error hidden" role="alert"></div>
+
+  <main id="workspace" class="workspace">
+    <section id="tab-stage" class="tab-stage">
+      <div id="tab-1" class="tab-panel active"></div>
+      <div id="tab-2" class="tab-panel"></div>
+      <div id="tab-3" class="tab-panel"></div>
+      <div id="tab-4" class="tab-panel"></div>
+      <div id="tab-6" class="tab-panel"></div>
+      <div id="tab-7" class="tab-panel"></div>
+    </section>
+
+    <aside id="panel-5" class="panel-5 hidden" aria-label="Đồ thị trạng thái và nhật ký bước chạy">
+      <div class="card">
+        <div class="card-header">
+          <h2>5. Đồ thị trạng thái (Mealy)</h2>
+          <div class="graph-controls">
+            <label for="graph-mode">Hiển thị:</label>
+            <select id="graph-mode">
+              <option value="compact">Chế độ gọn</option>
+              <option value="by_symbol">Lọc theo ký hiệu σ</option>
+              <option value="all">Tất cả cung</option>
+            </select>
+            <select id="graph-symbol-filter" class="hidden" aria-label="Chọn ký hiệu lọc"></select>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg id="state-graph-svg" class="state-graph-svg" viewBox="0 0 620 380"></svg>
+        </div>
+        <p class="graph-legend">
+          <span class="dot current"></span> Trạng thái hiện tại &nbsp;
+          <span class="dot start"></span> Trạng thái đầu (0k) &nbsp;
+          <span class="line-last"></span> Bước chuyển vừa chạy (σ / λ)
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Nhật ký bước chạy</h2>
+          <button id="btn-clear-log" type="button" class="btn btn-small btn-secondary">Xóa log</button>
+        </div>
+        <div class="log-scroll">
+          <table class="data-table log-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>q trước</th>
+                <th>Input σ</th>
+                <th>q sau</th>
+                <th>Output λ</th>
+                <th>Thông báo</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
