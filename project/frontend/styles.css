@@ -138,10 +138,6 @@ body {
   align-items: start;
 }
 
-.workspace.full-panel-5 .tab-stage {
-  display: none;
-}
-
 .tab-panel {
   display: none;
 }

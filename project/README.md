@@ -13,11 +13,11 @@ project/
 │   ├── api.py                  # FastAPI REST API + CORS
 │   └── tests/                  # Unit tests, integration tests và property/invariant tests
 └── frontend/
-    ├── index.html              # Giao diện 7 tab + split-view Panel 5
+    ├── index.html              # Giao diện 6 tab + panel đồ thị trạng thái gắn kèm
     ├── styles.css              # CSS thuần không framework
     ├── api.js                  # Gọi REST API từ backend qua fetch()
     ├── graph.js                # Render đồ thị trạng thái SVG thuần
-    ├── app.js                  # Bộ điều khiển logic cho 7 tab
+    ├── app.js                  # Bộ điều khiển logic cho các tab và đồ thị đồng bộ
     └── tests/                  # Unit tests JS bằng Node (node --test)
 ```
 

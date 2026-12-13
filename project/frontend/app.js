@@ -195,11 +195,10 @@ function setActiveTab(tabId) {
   const ws = document.getElementById("workspace");
   const panel5 = document.getElementById("panel-5");
   const isSplit = ui.activeTab === "2" || ui.activeTab === "6" || ui.activeTab === "7";
-  const isFull5 = ui.activeTab === "5";
 
   ws.classList.toggle("split-layout", isSplit);
-  ws.classList.toggle("full-panel-5", isFull5);
-  panel5.classList.toggle("hidden", !isSplit && !isFull5);
+  ws.classList.remove("full-panel-5");
+  panel5.classList.toggle("hidden", !isSplit);
 
   renderPanel5();
 }
@@ -238,16 +237,20 @@ function renderTab1() {
   const guide = el(
     "div",
     { className: "card" },
-    el("h3", {}, "Hướng dẫn sử dụng 7 màn hình"),
+    el("h3", {}, "Hướng dẫn sử dụng"),
     el(
       "ol",
       {},
       el("li", {}, "Tab 2 — Máy bán hàng: nạp xu, chọn mua nước (tiền thừa được giữ lại trong số dư để mua tiếp hoặc bấm REFUND để lấy lại)."),
-      el("li", {}, "Tab 3 — Cấu hình & Quản lý: chỉnh hạn mức tối đa, mệnh giá nhận, giá/tồn kho/bật-tắt sản phẩm hoặc nạp thêm hàng."),
+      el("li", {}, "Tab 3 — Cấu hình: chỉnh hạn mức tối đa, mệnh giá nhận, giá/tồn kho/bật-tắt sản phẩm hoặc nạp thêm hàng."),
       el("li", {}, "Tab 4 — Bảng chuyển trạng thái: quan sát toàn bộ ma trận δ(q, σ) và đầu ra λ(q, σ), tô sáng hàng và ô vừa chạy."),
-      el("li", {}, "Tab 5 — Đồ thị & Nhật ký: hiển thị tự động cùng Tab 2, 6, 7 hoặc mở rộng toàn màn hình để theo dõi đường đi trên đồ thị."),
-      el("li", {}, "Tab 6 — Kiểm thử chuỗi: nhập chuỗi đầu vào bất kỳ để chạy toàn bộ hoặc đi từng bước."),
-      el("li", {}, "Tab 7 — Kịch bản mẫu: chạy nhanh các tình huống tiêu biểu (đủ tiền, dư tiền, thiếu tiền, hết hàng, vượt trần).")
+      el("li", {}, "Tab 5 — Kiểm thử chuỗi: nhập chuỗi đầu vào bất kỳ để chạy toàn bộ hoặc đi từng bước."),
+      el("li", {}, "Tab 6 — Kịch bản mẫu: chạy nhanh các tình huống tiêu biểu (đủ tiền, dư tiền, thiếu tiền, hết hàng, vượt trần).")
+    ),
+    el(
+      "p",
+      { className: "notice-banner", style: "margin-top: 10px; margin-bottom: 0;" },
+      "Đồ thị trạng thái & Nhật ký bước chạy luôn hiển thị song song bên cạnh ở các tab Máy bán hàng, Kiểm thử chuỗi và Kịch bản mẫu."
     )
   );
 
@@ -482,7 +485,7 @@ function renderTab3() {
   const card = el(
     "div",
     { className: "card" },
-    el("div", { className: "card-header" }, el("h2", {}, "3. Cấu hình & Quản lý máy")),
+    el("div", { className: "card-header" }, el("h2", {}, "3. Cấu hình")),
     el(
       "p",
       { className: "notice-banner" },
@@ -808,7 +811,7 @@ function renderTab6() {
   const card = el(
     "div",
     { className: "card" },
-    el("div", { className: "card-header" }, el("h2", {}, "6. Kiểm thử chuỗi đầu vào")),
+    el("div", { className: "card-header" }, el("h2", {}, "5. Kiểm thử chuỗi đầu vào")),
     seqInput,
     el("div", { className: "chips-wrap" }, ...chips),
     el("label", { style: "display:block; margin-bottom:10px;" }, resetCheck, " Reset máy về 0k trước khi chạy"),
@@ -829,7 +832,7 @@ function renderTab7() {
   const notice = el(
     "p",
     { className: "notice-banner" },
-    "Lưu ý: Khi chạy kịch bản mẫu, máy tự nạp lại cấu hình chuẩn (tồn kho mặc định hoặc riêng theo kịch bản) để đảm bảo minh họa đúng kết quả và cập nhật trực tiếp lên Panel 5."
+    "Lưu ý: Khi chạy kịch bản mẫu, máy tự nạp lại cấu hình chuẩn (tồn kho mặc định hoặc riêng theo kịch bản) để đảm bảo minh họa đúng kết quả và cập nhật trực tiếp lên Đồ thị & Nhật ký bên cạnh."
   );
 
   const cards = ui.scenarios.map((sc) =>
@@ -910,7 +913,7 @@ function renderTab7() {
   const mainCard = el(
     "div",
     { className: "card" },
-    el("div", { className: "card-header" }, el("h2", {}, "7. Chọn kịch bản có sẵn")),
+    el("div", { className: "card-header" }, el("h2", {}, "6. Chọn kịch bản có sẵn")),
     notice,
     el("div", { className: "scenario-list" }, ...cards)
   );
