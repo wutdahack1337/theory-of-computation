@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { extractErrorMessage } from "../api.js";
 import {
   classifyOutputCode,
+  computeStepDelayMs,
   formatVnd,
   buildConfigPayload,
   summarizeSequenceSteps,
@@ -69,4 +70,9 @@ test("extractErrorMessage handles 422 detail arrays and buildConfigPayload rejec
       products: [{ code: "COCA", name: "Coca", price: "10000.5", stock: "3", enabled: true }],
     })
   );
+
+  assert.equal(computeStepDelayMs(0.75), 2667);
+  assert.equal(computeStepDelayMs(1), 2000);
+  assert.equal(computeStepDelayMs(1.25), 1600);
+  assert.equal(computeStepDelayMs(1.5), 1333);
 });

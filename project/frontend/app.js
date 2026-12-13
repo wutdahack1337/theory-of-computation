@@ -83,7 +83,16 @@ export function buildConfigPayload(formState) {
 }
 
 /**
- * Thống kê kết quả chuỗi bước chạy cho Tab 6 và Tab 7.
+ * Tính thời gian trễ (ms) cho mỗi bước tự động chạy từ tốc độ gốc 2000ms.
+ */
+export function computeStepDelayMs(speed = 1) {
+  const factor = Number(speed);
+  if (!Number.isFinite(factor) || factor <= 0) return 2000;
+  return Math.round(2000 / factor);
+}
+
+/**
+ * Thống kê kết quả chuỗi bước chạy cho Tab 5.
  */
 export function summarizeSequenceSteps(steps) {
   let accepted = 0;
@@ -112,7 +121,14 @@ const ui = {
   graphMode: "compact",
   graphSymbolFilter: "",
   tab6: { queue: [], index: 0, steps: [] },
-  tab7: { activeScenario: null, queue: [], index: 0, steps: [] },
+  tab7: {
+    selectedId: "",
+    loadedId: "",
+    index: 0,
+    speed: 1,
+    playing: false,
+    timerId: null,
+  },
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -184,6 +200,9 @@ async function runAction(fn) {
 }
 
 function setActiveTab(tabId) {
+  if (String(tabId) !== "7") {
+    stopScenarioAutoplay(false);
+  }
   ui.activeTab = String(tabId);
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === ui.activeTab);
@@ -823,89 +842,216 @@ function renderTab6() {
 }
 
 // =====================================================================
-// Tab 7: Chọn kịch bản có sẵn
+// Tab 6 (panel #tab-7): Chọn kịch bản có sẵn (dropdown + trình phát)
 // =====================================================================
+function stopScenarioAutoplay(rerender = true) {
+  if (ui.tab7.timerId !== null) {
+    clearTimeout(ui.tab7.timerId);
+    ui.tab7.timerId = null;
+  }
+  if (ui.tab7.playing) {
+    ui.tab7.playing = false;
+    if (rerender) renderTab7();
+  }
+}
+
+function getSelectedScenario() {
+  if (!ui.scenarios.length) return null;
+  if (!ui.tab7.selectedId) {
+    ui.tab7.selectedId = ui.scenarios[0].id;
+  }
+  return ui.scenarios.find((s) => s.id === ui.tab7.selectedId) || ui.scenarios[0];
+}
+
+async function ensureScenarioLoaded(sc) {
+  if (!sc) return;
+  if (ui.tab7.loadedId !== sc.id) {
+    await postLoadScenario(sc.id);
+    ui.tab7.loadedId = sc.id;
+    ui.tab7.index = 0;
+  }
+}
+
+async function stepScenarioForward(sc) {
+  if (!sc) return;
+  await ensureScenarioLoaded(sc);
+  if (ui.tab7.index >= sc.symbols.length) return;
+  await postStep(sc.symbols[ui.tab7.index]);
+  ui.tab7.index += 1;
+}
+
+async function stepScenarioBackward(sc) {
+  if (!sc || ui.tab7.index <= 0) return;
+  const targetIndex = ui.tab7.index - 1;
+  await postLoadScenario(sc.id);
+  ui.tab7.loadedId = sc.id;
+  if (targetIndex > 0) {
+    await postRunSequence(sc.symbols.slice(0, targetIndex), false, false);
+  }
+  ui.tab7.index = targetIndex;
+}
+
+function scheduleNextAutoStep() {
+  if (!ui.tab7.playing) return;
+  const sc = getSelectedScenario();
+  if (!sc || ui.tab7.index >= sc.symbols.length) {
+    stopScenarioAutoplay(true);
+    return;
+  }
+  ui.tab7.timerId = setTimeout(async () => {
+    ui.tab7.timerId = null;
+    if (!ui.tab7.playing) return;
+    await runAction(async () => {
+      await stepScenarioForward(sc);
+      if (ui.tab7.index >= sc.symbols.length) {
+        ui.tab7.playing = false;
+      }
+    });
+    if (ui.tab7.playing) {
+      scheduleNextAutoStep();
+    }
+  }, computeStepDelayMs(ui.tab7.speed));
+}
+
 function renderTab7() {
   const container = document.getElementById("tab-7");
   if (!container) return;
 
+  const sc = getSelectedScenario();
   const notice = el(
     "p",
     { className: "notice-banner" },
-    "Lưu ý: Khi chạy kịch bản mẫu, máy tự nạp lại cấu hình chuẩn (tồn kho mặc định hoặc riêng theo kịch bản) để đảm bảo minh họa đúng kết quả và cập nhật trực tiếp lên Đồ thị & Nhật ký bên cạnh."
+    "Lưu ý: Khi chạy kịch bản mẫu, máy tự nạp lại cấu hình chuẩn (tồn kho mặc định hoặc riêng theo kịch bản) và hiển thị kết quả trực tiếp trên Đồ thị & Nhật ký bước chạy bên cạnh."
   );
 
-  const cards = ui.scenarios.map((sc) =>
-    el(
-      "div",
-      { className: "scenario-card" },
-      el("h3", {}, sc.title),
-      el("div", {}, sc.description),
-      el("div", { style: "font-size:0.82rem; color: var(--muted); margin-top:4px;" }, `Chuỗi: ${sc.symbols.join(" → ")} | Kỳ vọng: ${sc.expected_highlight}`),
-      el(
-        "div",
-        { className: "scenario-actions" },
-        el(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-small btn-primary",
-            onClick: () =>
-              runAction(async () => {
-                await postLoadScenario(sc.id);
-                const res = await postRunSequence(sc.symbols, false, false);
-                ui.tab7 = { activeScenario: sc, queue: [], index: 0, steps: res.steps };
-              }),
-          },
-          "Chạy ngay"
-        ),
-        el(
-          "button",
-          {
-            type: "button",
-            className: "btn btn-small btn-secondary",
-            onClick: () =>
-              runAction(async () => {
-                await postLoadScenario(sc.id);
-                ui.tab7 = { activeScenario: sc, queue: [...sc.symbols], index: 0, steps: [] };
-              }),
-          },
-          "Chạy từng bước"
-        )
-      )
+  const selectEl = el(
+    "select",
+    {
+      id: "tab7-scenario-select",
+      style: "min-width: 260px; flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border);",
+      onChange: (e) => {
+        stopScenarioAutoplay(false);
+        ui.tab7.selectedId = e.target.value;
+        runAction(async () => {
+          await postLoadScenario(ui.tab7.selectedId);
+          ui.tab7.loadedId = ui.tab7.selectedId;
+          ui.tab7.index = 0;
+        });
+      },
+    },
+    ...ui.scenarios.map((item) =>
+      el("option", { value: item.id, selected: sc && item.id === sc.id }, item.title)
     )
   );
 
-  const stepperNodes = [];
-  if (ui.tab7.activeScenario) {
-    const hasNext = ui.tab7.index < ui.tab7.queue.length;
-    stepperNodes.push(
+  const speedSelect = el(
+    "select",
+    {
+      id: "tab7-speed-select",
+      onChange: (e) => {
+        ui.tab7.speed = Number(e.target.value);
+      },
+    },
+    el("option", { value: "0.75", selected: ui.tab7.speed === 0.75 }, "x0.75 (~2.7s)"),
+    el("option", { value: "1", selected: ui.tab7.speed === 1 }, "x1.0 (2.0s)"),
+    el("option", { value: "1.25", selected: ui.tab7.speed === 1.25 }, "x1.25 (~1.6s)"),
+    el("option", { value: "1.5", selected: ui.tab7.speed === 1.5 }, "x1.5 (~1.3s)")
+  );
+
+  const currentIdx = sc && ui.tab7.loadedId === sc.id ? ui.tab7.index : 0;
+  const totalSteps = sc ? sc.symbols.length : 0;
+
+  const btnBack = el(
+    "button",
+    {
+      type: "button",
+      className: "btn btn-secondary",
+      disabled: !sc || currentIdx === 0 || ui.tab7.playing,
+      onClick: () => runAction(() => stepScenarioBackward(sc)),
+    },
+    "⏮ Tua ngược"
+  );
+
+  const btnNext = el(
+    "button",
+    {
+      type: "button",
+      className: "btn btn-primary",
+      disabled: !sc || currentIdx >= totalSteps || ui.tab7.playing,
+      onClick: () => runAction(() => stepScenarioForward(sc)),
+    },
+    "Tiếp theo ⏭"
+  );
+
+  const btnAuto = el(
+    "button",
+    {
+      type: "button",
+      className: ui.tab7.playing ? "btn btn-warning" : "btn btn-primary",
+      disabled: !sc,
+      onClick: async () => {
+        if (ui.tab7.playing) {
+          stopScenarioAutoplay(true);
+          return;
+        }
+        await runAction(async () => {
+          if (ui.tab7.loadedId !== sc.id || ui.tab7.index >= sc.symbols.length) {
+            await postLoadScenario(sc.id);
+            ui.tab7.loadedId = sc.id;
+            ui.tab7.index = 0;
+          }
+          ui.tab7.playing = true;
+        });
+        if (ui.tab7.playing) {
+          scheduleNextAutoStep();
+        }
+      },
+    },
+    ui.tab7.playing ? "⏸ Tạm dừng" : "▶ Tự động chạy"
+  );
+
+  const btnReload = el(
+    "button",
+    {
+      type: "button",
+      className: "btn btn-secondary",
+      disabled: !sc,
+      onClick: () => {
+        stopScenarioAutoplay(false);
+        runAction(async () => {
+          await postLoadScenario(sc.id);
+          ui.tab7.loadedId = sc.id;
+          ui.tab7.index = 0;
+        });
+      },
+    },
+    "↺ Nạp lại"
+  );
+
+  const infoNodes = [];
+  if (sc) {
+    const chips = sc.symbols.map((sym, idx) => {
+      const cls =
+        idx < currentIdx ? "badge ok" : idx === currentIdx ? "badge info" : "badge warn";
+      return el("span", { className: cls, style: "margin-right: 6px;" }, `${idx + 1}. ${sym}`);
+    });
+    infoNodes.push(
       el(
         "div",
-        { className: "card" },
+        { className: "scenario-card", style: "margin-bottom: 12px;" },
+        el("h3", {}, sc.title),
+        el("div", {}, sc.description),
         el(
           "div",
-          { className: "card-header" },
-          el("h3", {}, `Kết quả: ${ui.tab7.activeScenario.title}`),
-          hasNext
-            ? el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn btn-small btn-warning",
-                  onClick: () =>
-                    runAction(async () => {
-                      const sym = ui.tab7.queue[ui.tab7.index];
-                      const res = await postStep(sym);
-                      ui.tab7.steps.push(res.step_result);
-                      ui.tab7.index += 1;
-                    }),
-                },
-                `Bước tiếp (${ui.tab7.index + 1}/${ui.tab7.queue.length}: ${ui.tab7.queue[ui.tab7.index]})`
-              )
-            : null
+          { style: "font-size:0.84rem; color: var(--muted); margin-top:6px;" },
+          `Kỳ vọng: ${sc.expected_highlight}`
         ),
-        renderSequenceTraceTable(ui.tab7.steps)
+        el(
+          "div",
+          { style: "margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;" },
+          el("strong", { style: "margin-right: 6px;" }, `Tiến độ (${currentIdx}/${totalSteps}):`),
+          ...chips
+        )
       )
     );
   }
@@ -915,10 +1061,25 @@ function renderTab7() {
     { className: "card" },
     el("div", { className: "card-header" }, el("h2", {}, "6. Chọn kịch bản có sẵn")),
     notice,
-    el("div", { className: "scenario-list" }, ...cards)
+    el(
+      "div",
+      { style: "display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px;" },
+      el("label", { for: "tab7-scenario-select", style: "font-weight: 600;" }, "Kịch bản:"),
+      selectEl
+    ),
+    ...infoNodes,
+    el(
+      "div",
+      { className: "coin-row", style: "align-items: center; margin-bottom: 0;" },
+      btnBack,
+      btnNext,
+      btnAuto,
+      btnReload,
+      el("label", { className: "graph-controls", style: "margin-left: auto;" }, "Tốc độ:", speedSelect)
+    )
   );
 
-  container.replaceChildren(mainCard, ...stepperNodes);
+  container.replaceChildren(mainCard);
 }
 
 function renderAll() {
@@ -939,11 +1100,13 @@ async function initApp() {
 
   document.getElementById("btn-global-reset")?.addEventListener("click", () =>
     runAction(async () => {
+      stopScenarioAutoplay(false);
       await postReset(false);
       ui.tab6.queue = [];
       ui.tab6.index = 0;
       ui.tab6.steps = [];
-      ui.tab7 = { activeScenario: null, queue: [], index: 0, steps: [] };
+      ui.tab7.loadedId = "";
+      ui.tab7.index = 0;
     })
   );
 
