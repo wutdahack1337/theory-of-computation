@@ -82,7 +82,8 @@ function h(tag, attrs = {}, ...kids) {
 }
 const div = (className, ...kids) => h("div", className ? { className } : {}, ...kids);
 const btn = (cls, label, onClick, extra = {}) => h("button", { type: "button", className: `btn ${cls}`, onClick, ...extra }, label);
-const card = (title, right, ...body) => div("card", div("card-header", h("h2", {}, title), right), ...body);
+const card = (title, right, ...body) =>
+  div("card", (title || right) ? div("card-header", title ? h("h2", {}, title) : null, right) : null, ...body);
 const badge = (code, label) => h("span", { className: `badge ${classifyOutputCode(code)}` }, label || OUTPUT_SHORT_NAMES[code] || code);
 
 function showError(msg) {
@@ -165,7 +166,7 @@ function renderTab2() {
     else tray = out.message;
   }
 
-  box.replaceChildren(card("2. Máy bán hàng tương tác", null,
+  box.replaceChildren(card(null, null,
     div("vending-lcd",
       div("lcd-top", h("span", {}, `TRẠNG THÁI: ${st.current_state}`), h("span", {}, `SỐ DƯ: ${formatVnd(st.balance)} / ${formatVnd(st.max_balance)}`)),
       div("", `λ(q, σ): [${out ? out.code : "INFO"}] ${out ? out.message : "Chào mừng! Vui lòng nạp xu hoặc chọn sản phẩm."}`)
@@ -218,7 +219,7 @@ function renderTab3() {
     }
   });
 
-  box.replaceChildren(card("3. Cấu hình", null,
+  box.replaceChildren(card(null, null,
     errBanner,
     div("flex-row mb", h("label", {}, "Hạn mức tối đa (bội 10.000đ): ", maxIn), div("", h("strong", {}, "Mệnh giá nhận: "), ...denoms.map((x) => x.label))),
     div("table-scroll mb", h("table", { className: "data-table" },
@@ -253,7 +254,7 @@ function renderTab4() {
     })
   ));
 
-  box.replaceChildren(card("4. Bảng chuyển trạng thái δ(q, σ) & đầu ra λ(q, σ)", div("flex-row graph-controls", h("span", {}, "Lọc cột:"), filterSel),
+  box.replaceChildren(card("Bảng chuyển trạng thái δ(q, σ) & đầu ra λ(q, σ)", div("flex-row graph-controls", h("span", {}, "Lọc cột:"), filterSel),
     h("div", { className: "table-scroll", style: "max-height:520px" },
       h("table", { className: "data-table" },
         h("thead", {}, h("tr", {}, h("th", {}, "Trạng thái q"), ...cols.map((s) => h("th", {}, s)))),
@@ -385,7 +386,7 @@ function renderTab6() {
     }, `+ ${sym}`)
   );
 
-  box.replaceChildren(card("5. Kiểm thử chuỗi đầu vào", null,
+  box.replaceChildren(card(null, null,
     seqIn, div("chips-wrap", ...chips),
     h("label", { style: "display:block; margin-bottom:10px" }, resetChk, " Reset máy về 0k trước khi chạy"),
     ...(isLoaded ? [progress] : []),
@@ -436,7 +437,7 @@ function renderTab7() {
   });
 
   const info = sc ? [div("scenario-card mb", h("h3", {}, sc.title), div("", sc.description), h("div", { style: "font-size:.84rem; color:var(--muted); margin-top:6px" }, `Kỳ vọng: ${sc.expected_highlight}`), progress)] : [];
-  box.replaceChildren(card("6. Chọn kịch bản có sẵn", null,
+  box.replaceChildren(card("Chọn kịch bản có sẵn", null,
     div("flex-row mb", h("label", { for: "tab7-scenario-select", style: "font-weight:600" }, "Kịch bản:"), sel),
     ...info, controls
   ));

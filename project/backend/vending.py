@@ -108,7 +108,7 @@ def default_machine_config() -> MachineConfig:
 PRESET_SCENARIOS: list[ScenarioPreset] = [
     ScenarioPreset(
         id="exact_purchase",
-        title="1. Mua thành công vừa đủ tiền",
+        title="Mua thành công vừa đủ tiền",
         description="Nạp 10.000đ và mua Coca-Cola Zero giá 10.000đ; số dư về 0k.",
         stock_overrides={},
         symbols=["COIN_10K", "BUY_COCA"],
@@ -116,7 +116,7 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ),
     ScenarioPreset(
         id="excess_money",
-        title="2. Mua thành công khi dư tiền",
+        title="Mua thành công khi dư tiền",
         description="Nạp 20.000đ, mua Nước suối Aquafina 10.000đ còn dư 10.000đ ở trạng thái 10k, sau đó hoàn tiền.",
         stock_overrides={},
         symbols=["COIN_20K", "BUY_AQUAFINA", "REFUND"],
@@ -124,7 +124,7 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ),
     ScenarioPreset(
         id="multi_purchase",
-        title="3. Mua nhiều món liên tiếp từ 1 lần nạp",
+        title="Mua nhiều món liên tiếp từ 1 lần nạp",
         description="Nạp 30.000đ (20k + 10k) rồi mua lần lượt Coca-Cola Zero (10k) và Aquafina (10k), hoàn lại 10k còn thừa.",
         stock_overrides={},
         symbols=["COIN_20K", "COIN_10K", "BUY_COCA", "BUY_AQUAFINA", "REFUND"],
@@ -132,7 +132,7 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ),
     ScenarioPreset(
         id="insufficient_funds",
-        title="4. Thiếu tiền khi chọn sản phẩm",
+        title="Thiếu tiền khi chọn sản phẩm",
         description="Nạp 10.000đ nhưng bấm mua Cà phê sữa giá 20.000đ.",
         stock_overrides={},
         symbols=["COIN_10K", "BUY_COFFEE"],
@@ -140,7 +140,7 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ),
     ScenarioPreset(
         id="out_of_stock",
-        title="5. Sản phẩm hết hàng (tồn kho = 0)",
+        title="Sản phẩm hết hàng (tồn kho = 0)",
         description="Đặt tồn kho Coca-Cola Zero = 0, nạp 10.000đ, thử mua Coca-Cola Zero rồi hoàn tiền.",
         stock_overrides={"COCA": 0},
         symbols=["COIN_10K", "BUY_COCA", "REFUND"],
@@ -148,7 +148,7 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ),
     ScenarioPreset(
         id="over_max_balance",
-        title="6. Nạp vượt mức số dư tối đa (50k)",
+        title="Nạp vượt mức số dư tối đa (50k)",
         description="Nạp liên tiếp ba tờ 20.000đ; tờ thứ 3 vượt trần 50.000đ bị từ chối trả lại.",
         stock_overrides={},
         symbols=["COIN_20K", "COIN_20K", "COIN_20K"],
@@ -156,7 +156,7 @@ PRESET_SCENARIOS: list[ScenarioPreset] = [
     ),
     ScenarioPreset(
         id="refund_cases",
-        title="7. Hoàn tiền lúc 0k và lúc có số dư",
+        title="Hoàn tiền lúc 0k và lúc có số dư",
         description="Bấm hoàn tiền khi chưa nạp xu (0k), sau đó nạp 10k rồi hoàn tiền.",
         stock_overrides={},
         symbols=["REFUND", "COIN_10K", "REFUND"],
