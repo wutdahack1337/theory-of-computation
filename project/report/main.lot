@@ -2,10 +2,10 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {\textbf {1}}{\ignorespaces So sánh DFA, Moore Machine và Mealy Machine trong bài toán máy bán hàng}}{5}{table.caption.3}%
+\contentsline {table}{\numberline {\textbf {1}}{\ignorespaces So sánh DFA và Mealy Machine trong bài toán máy bán hàng}}{5}{table.caption.2}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {\textbf {2}}{\ignorespaces Biểu diễn các thành phần của Mealy Machine trong chương trình}}{7}{table.caption.6}%
-\contentsline {table}{\numberline {\textbf {3}}{\ignorespaces Danh sách REST API của Backend (\texttt {backend/api.py})}}{8}{table.caption.7}%
+\contentsline {table}{\numberline {\textbf {2}}{\ignorespaces Biểu diễn các thành phần của Mealy Machine trong chương trình}}{7}{table.caption.5}%
+\contentsline {table}{\numberline {\textbf {3}}{\ignorespaces Danh sách REST API của Backend (\texttt {backend/api.py})}}{8}{table.caption.6}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {\textbf {4}}{\ignorespaces Kết quả thực thi 7 kịch bản nghiệp vụ điển hình trên hệ thống}}{11}{table.caption.8}%
+\contentsline {table}{\numberline {\textbf {4}}{\ignorespaces Kết quả thực thi 7 kịch bản nghiệp vụ điển hình trên hệ thống}}{10}{table.caption.7}%
 \addvspace {10\p@ }

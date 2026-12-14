@@ -100,33 +100,6 @@ Tầng \texttt{backend/api.py} cung cấp 10 REST API endpoint phục vụ Front
 \end{tabular}
 \end{table}
 
-\section{Giải thuật sinh động Mealy Machine và các điểm kỹ thuật}
-
-Khác với máy trạng thái tĩnh, khi một sản phẩm bán hết cuối cùng (\texttt{prod.stock == 0}) hoặc khi người quản trị nạp thêm hàng (\texttt{restock}) giữa phiên, hàm xuất $\lambda(q, \texttt{BUY\_<CODE>})$ phải lập tức chuyển đổi tương ứng giữa \texttt{OUT\_OF\_STOCK} và \texttt{DISPENSE} / \texttt{INSUFFICIENT\_FUNDS}. Giải thuật sinh động \texttt{\_build\_mealy} và thực thi bước chạy \texttt{step} được mô tả trong Đoạn mã \ref{lst:build_mealy}.
-
-\begin{lstlisting}[language=Python, caption={Cơ chế sinh động bảng chuyển $(\delta, \lambda)$ và thực thi bước chạy trong \texttt{vending.py}}, label={lst:build_mealy}]
-def _build_mealy(self, current_state: str) -> MealyMachine:
-    states = [_state_label(b) for b in range(0, self.max_balance + STEP_UNIT, STEP_UNIT)]
-    # For each balance b and each input symbol sigma in Sigma:
-    # 1. COIN_<d>K: if b + denom <= max_balance -> (b + denom)k, COIN_ACCEPTED
-    #              else -> self-loop q, MAX_BALANCE_EXCEEDED
-    # 2. BUY_<prod>: if stock == 0 -> self-loop q, OUT_OF_STOCK
-    #                elif b < price -> self-loop q, INSUFFICIENT_FUNDS
-    #                else -> (b - price)k, DISPENSE
-    # 3. REFUND: if b == 0 -> 0k, NO_BALANCE_TO_REFUND
-    #            else -> 0k, REFUNDED(b)
-    machine = MealyMachine(states, alphabet, OUTPUT_ALPHABET, transitions, outputs, "0k")
-    machine.reset(current_state)  # Preserve balance state across mid-session rebuild
-    return machine
-\end{lstlisting}
-
-Trong quá trình cài đặt, ba vấn đề kỹ thuật quan trọng đã được xử lý triệt để:
-\begin{enumerate}[label=\arabic*., itemsep=2pt]
-    \item \textbf{Tái sinh máy trạng thái giữa phiên mà không mất số dư:} Khi thực thi \texttt{step()} và gặp đầu ra \texttt{DISPENSE}, nếu tồn kho sản phẩm vừa giảm về 0, hệ thống gọi \texttt{\_build\_mealy(current\_state=self.mealy.current\_state)}. Nhờ vậy, bảng chuyển và đồ thị SVG cập nhật ngay mọi cung \texttt{BUY\_<CODE>} sang \texttt{OUT\_OF\_STOCK} trong khi tiền thừa của khách vẫn được giữ nguyên.
-    \item \textbf{Cô lập hoàn toàn chế độ chạy thử (\texttt{dry\_run}):} Khi gọi \texttt{/api/run-sequence} với \texttt{dry\_run=True}, Backend tạo bản sao sâu bằng \texttt{copy.deepcopy(self)} để mô phỏng toàn bộ chuỗi ký hiệu, đảm bảo máy thật không bị thay đổi số dư, tồn kho hay nhật ký.
-    \item \textbf{Chống lỗi ép kiểu Python và kiểm tra chuỗi đầu vào nguyên tử:} Trong Python, \texttt{bool} là lớp con của \texttt{int} nên \texttt{isinstance(True, int)} trả về \texttt{True}. Do đó, mọi hàm kiểm định đều loại trừ tường minh \texttt{isinstance(val, bool)} kết hợp với \texttt{StrictInt} của Pydantic. Ngoài ra, \texttt{run\_sequence} và \texttt{MealyMachine.simulate} kiểm tra toàn bộ ký hiệu đầu vào trước khi thực thi để tránh thay đổi trạng thái dở dang khi gặp ký hiệu lỗi.
-\end{enumerate}
-
 \section{Giao diện người dùng và trực quan hóa đồ thị SVG}
 
 Giao diện web (\texttt{frontend/index.html}, \texttt{app.js}, \texttt{graph.js}) được thiết kế gồm thanh điều hướng 6 tab chức năng chính kết hợp với khung đồ thị trạng thái và nhật ký bước chạy (\texttt{panel-5}) hiển thị song song ở các tab tương tác (Tab 2, Tab 5 và Tab 6):

@@ -28,34 +28,33 @@ trong đó:
     \item $q_0 \in Q$: trạng thái khởi đầu.
 \end{itemize}
 
-\subsection{So sánh DFA, Moore Machine và Mealy Machine cho bài toán máy bán hàng}
+\subsection{So sánh DFA và Mealy Machine cho bài toán máy bán hàng}
 
-Để làm rõ lý do lựa chọn Mealy Machine cho bài toán máy bán hàng tự động, Bảng \ref{tab:compare_automata} đối chiếu ba mô hình Ôtômat hữu hạn phổ biến.
+Để làm rõ lý do lựa chọn Mealy Machine cho bài toán máy bán hàng tự động thay vì DFA thuần túy học trên lớp, Bảng \ref{tab:compare_automata} đối chiếu hai mô hình theo các tiêu chí thiết kế chính.
 
 \begin{table}[H]
 \centering
-\caption{So sánh DFA, Moore Machine và Mealy Machine trong bài toán máy bán hàng}
+\caption{So sánh DFA và Mealy Machine trong bài toán máy bán hàng}
 \label{tab:compare_automata}
 \renewcommand{\arraystretch}{1.35}
-\begin{tabular}{|>{\raggedright\arraybackslash}p{3.2cm}|
-                 >{\raggedright\arraybackslash}p{3.5cm}|
-                 >{\raggedright\arraybackslash}p{3.5cm}|
-                 >{\raggedright\arraybackslash}p{3.8cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.6cm}|
+                 >{\raggedright\arraybackslash}p{4.8cm}|
+                 >{\raggedright\arraybackslash}p{5.2cm}|}
 \hline
-\textbf{Tiêu chí} & \textbf{DFA / NFA} & \textbf{Moore Machine} & \textbf{Mealy Machine} \\
+\textbf{Tiêu chí} & \textbf{DFA} & \textbf{Mealy Machine} \\
 \hline
-Thành phần hình thức & $(Q, \Sigma, \delta, q_0, F)$ & $(Q, \Sigma, \Omega, \delta, \lambda, q_0)$ & $(Q, \Sigma, \Omega, \delta, \lambda, q_0)$ \\
+Thành phần hình thức & $(Q, \Sigma, \delta, q_0, F)$ & $(Q, \Sigma, \Omega, \delta, \lambda, q_0)$ \\
 \hline
-Cơ chế đầu ra & Chỉ trả về Chấp nhận / Từ chối theo $F$ & Hàm xuất $\lambda: Q \to \Omega$ phụ thuộc trạng thái $q$ & Hàm xuất $\lambda: Q \times \Sigma \to \Omega$ phụ thuộc $(q, \sigma)$ \\
+Vai trò mô hình & Bộ nhận dạng ngôn ngữ (Acceptor): chỉ trả về Chấp nhận / Từ chối theo $F$ sau khi đọc hết chuỗi & Bộ biến đổi hữu hạn (Transducer): phát ra ký hiệu đầu ra qua $\lambda(q, \sigma) \in \Omega$ ở từng bước chuyển \\
 \hline
-Số lượng trạng thái cho máy bán nước & Không biểu diễn trực tiếp được đầu ra từng bước & Lớn hơn nhiều do phải tách trạng thái theo từng đầu ra (vd: phân biệt \texttt{10k} sau nạp xu với \texttt{10k} sau mua hàng hoặc báo hết hàng) & Tối giản: chỉ cần $Q = \{0\text{k}, 10\text{k}, \dots, \text{max}\}$ ứng với các mức số dư \\
+Biểu diễn máy bán nước & Không phát sinh trực tiếp được hành động nhả hàng, hoàn tiền hay báo lỗi tại từng thao tác & Chỉ cần $Q = \{0\text{k}, 10\text{k}, \dots, \text{max}\}$ ứng với các mức số dư; mọi hành động gắn trực tiếp trên cung $\delta(q, \sigma)$ \\
 \hline
-Phản ứng khi hết hàng / vượt trần & Không có đầu ra phân biệt các loại lỗi & Cần thêm nhiều trạng thái lỗi riêng biệt & Cùng tự lặp tại $q$, phân biệt tức thời qua $\lambda(q, \sigma)$ trên cung \\
+Phản ứng khi hết hàng / vượt trần & Không có đầu ra phân biệt các nguyên nhân từ chối khi tự lặp & Cùng tự lặp tại $q$, phân biệt tức thời qua mã đầu ra $\lambda(q, \sigma)$ trên cung \\
 \hline
 \end{tabular}
 \end{table}
 
-Như vậy, \textbf{Moore Machine} tuy có khả năng sinh đầu ra nhưng vì $\lambda$ chỉ phụ thuộc vào trạng thái $q$, cùng một mức số dư (chẳng hạn \texttt{10k}) sẽ phải nhân bản thành nhiều trạng thái khác nhau để phân biệt ``vừa nạp 10k'', ``vừa mua Coca còn dư 10k'', ``vừa bấm mua Cà phê bị thiếu tiền'' hay ``vừa bấm mua Coca nhưng hết hàng''. Ngược lại, \textbf{Mealy Machine} cho phép gắn đầu ra trực tiếp lên từng cung chuyển $\delta(q, \sigma)$, giữ không gian trạng thái $Q$ gọn nhẹ, tuyến tính theo hạn mức số dư và phản ánh chính xác bản chất phản hồi tức thời của máy bán hàng thực tế.
+Như vậy, \textbf{DFA} phù hợp cho các bài toán kiểm tra tính hợp lệ của chuỗi (như phân tích từ vựng), trong khi \textbf{Mealy Machine} cho phép gắn đầu ra trực tiếp lên từng cung chuyển $\delta(q, \sigma)$, giữ không gian trạng thái $Q$ gọn nhẹ, tuyến tính theo hạn mức số dư và phản ánh chính xác bản chất tương tác liên tục của máy bán hàng thực tế.
 
 Hình \ref{fig:mealy_mini} minh họa một phần đồ thị chuyển trạng thái Mealy Machine cho máy bán hàng với các mức số dư \texttt{0k}, \texttt{10k}, \texttt{20k} và nhãn cung dạng $\sigma / \lambda$.
 
