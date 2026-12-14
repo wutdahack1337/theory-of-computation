@@ -36,7 +36,11 @@ def _state_label(balance: int) -> str:
 
 @dataclass
 class ProductConfig:
-    """Cấu hình một mặt hàng trong máy bán nước."""
+    """Cấu hình một mặt hàng trong máy bán nước.
+
+    Ví dụ:
+        ProductConfig(code="AQUAFINA", name="Aquafina", price=10000, stock=5, enabled=True)
+    """
 
     code: str
     name: str
