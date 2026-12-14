@@ -1,0 +1,25 @@
+\chapter{GIỚI THIỆU}
+
+\section{Đặt vấn đề}
+
+Trong học phần Tin học lý thuyết (CT121), Ôtômat hữu hạn (Finite Automaton -- FA) là mô hình toán học nền tảng dùng để mô tả các hệ thống rời rạc có số trạng thái hữu hạn \cite{sipser2012,hopcroft2006,ct121_lecture}. Trong thực tiễn kỹ thuật, mô hình máy trạng thái hữu hạn xuất hiện rộng rãi ở các hệ thống điều khiển tự động như máy bán hàng tự động, hệ thống điều khiển thang máy, đèn tín hiệu giao thông, máy rút tiền ATM, bộ phân tích từ vựng (Lexer) trong trình biên dịch và máy trạng thái của giao thức mạng TCP/IP.
+
+Tuy nhiên, các mô hình Ôtômat hữu hạn tất định (DFA) hay không tất định (NFA) được học trên lớp được định nghĩa dưới dạng bộ ngũ $M = (Q, \Sigma, \delta, q_0, F)$, đóng vai trò là \textit{bộ nhận dạng ngôn ngữ} (Acceptor). Sau khi đọc hết chuỗi đầu vào $w \in \Sigma^*$, DFA/NFA chỉ trả lời bài toán quyết định (Chấp nhận nếu trạng thái cuối thuộc $F$, hoặc Từ chối nếu không thuộc $F$), mà không có cơ chế phát sinh tín hiệu điều khiển đầu ra tại từng bước chuyển trạng thái.
+
+Đối với bài toán \textbf{Máy bán hàng tự động} (Vending Machine), hệ thống không dừng lại ở một trạng thái kết thúc cố định mà vận hành liên tục qua nhiều lượt giao dịch nối tiếp nhau. Mỗi thao tác của người dùng (nạp tiền, chọn mua sản phẩm hoặc yêu cầu hoàn tiền) đều đòi hỏi máy phải vừa cập nhật trạng thái số dư, vừa phát ra một phản hồi cụ thể ngay tại thời điểm chuyển trạng thái (chấp nhận tiền, từ chối vượt trần, nhả lon nước, báo thiếu tiền, báo hết hàng hoặc trả lại tiền thừa). Nhu cầu này dẫn đến việc mở rộng FA thuần túy thành \textit{bộ biến đổi hữu hạn có đầu ra} (Finite-State Transducer), tiêu biểu là mô hình \textbf{Mealy Machine} \cite{mealy1955}.
+
+\section{Ý nghĩa của đề tài}
+
+Nếu chỉ trình bày lý thuyết Mealy Machine trên bảng viết hoặc giải tay bằng bảng chuyển trạng thái tĩnh, người học khó hình dung mối liên hệ trực tiếp giữa các ký hiệu toán học trừu tượng ($Q, \Sigma, \Omega, \delta, \lambda, q_0$) với một hệ thống phần mềm thực tế đang vận hành. Ngược lại, nếu chỉ lập trình một giao diện bán hàng bằng các câu lệnh rẽ nhánh thông thường mà không tách bạch lõi Ôtômat, hệ thống sẽ khó kiểm chứng tính đầy đủ của hàm chuyển và dễ phát sinh lỗi mất đồng bộ khi cấu hình thay đổi.
+
+Vì vậy, đề tài \textbf{``Ứng dụng Ôtômat hữu hạn trong thực tiễn: Máy bán hàng tự động (Mealy Machine)''} xây dựng một ứng dụng web trực quan hóa đồng thời hai góc nhìn: góc nhìn người dùng cuối tương tác với máy bán nước và góc nhìn lý thuyết Ôtômat (bảng chuyển trạng thái, đồ thị SVG động và nhật ký bước chạy). Đề tài giúp sinh viên nắm vững bản chất của hàm xuất $\lambda(q, \sigma)$, hiểu rõ sự khác biệt giữa bộ nhận dạng và bộ biến đổi, đồng thời minh họa cách áp dụng kiểm thử bất biến toán học vào phần mềm.
+
+\section{Phạm vi thực hiện}
+
+Ứng dụng được xây dựng để chạy cục bộ phục vụ học tập và trình diễn, theo kiến trúc tách biệt hoàn toàn giữa Backend (máy chủ Python/FastAPI xử lý lõi Mealy Machine và nghiệp vụ) và Frontend (giao diện web tĩnh HTML/CSS/JS và đồ thị SVG thuần). Phạm vi chức năng gồm:
+\begin{itemize}[label={--}, itemsep=2pt]
+    \item Mô hình hóa đầy đủ 6 thành phần của Mealy Machine $M = (Q, \Sigma, \Omega, \delta, \lambda, q_0)$ với tập trạng thái biểu diễn các mức số dư rời rạc (mặc định từ \texttt{0k} đến \texttt{50k}, bước nhảy \texttt{10k}; có thể cấu hình từ \texttt{20k} đến \texttt{100k}).
+    \item Hỗ trợ nạp các mệnh giá tiền \texttt{10.000đ}, \texttt{20.000đ}, \texttt{50.000đ}; mua nhiều mặt hàng liên tiếp từ số dư còn lại; hoàn tiền (\texttt{REFUND}); cấu hình lại hạn mức, mệnh giá, giá bán, tồn kho và nạp thêm hàng (\texttt{restock}) giữa phiên.
+    \item Kiểm thử chuỗi ký hiệu bất kỳ (chạy toàn bộ, chạy từng bước hoặc chạy thử \texttt{dry\_run}) và tích hợp sẵn 7 kịch bản mẫu điển hình.
+    \item Kiểm chứng tính đúng đắn bằng bộ kiểm thử tự động ở cả Backend (\texttt{pytest}) và Frontend (\texttt{node --test}).
+\end{itemize}

@@ -1,0 +1,15 @@
+\chapter{MỤC TIÊU ĐỀ TÀI}
+
+\section{Mục tiêu chung}
+
+Xây dựng một ứng dụng web mô phỏng \textbf{Máy bán hàng tự động} hoạt động trên nền tảng mô hình \textbf{Mealy Machine} $M = (Q, \Sigma, \Omega, \delta, \lambda, q_0)$ theo kiến trúc tách biệt hoàn toàn Backend và Frontend, giúp người học quan sát trực tiếp sự ánh xạ giữa lý thuyết Ôtômat hữu hạn có đầu ra với một hệ thống phần mềm hoàn chỉnh, đồng thời đảm bảo các bất biến toán học trong mọi trạng thái vận hành.
+
+\section{Mục tiêu cụ thể}
+
+Để đạt được mục tiêu chung, đề tài tập trung giải quyết bốn nhóm mục tiêu cụ thể sau:
+\begin{enumerate}[label=\arabic*., itemsep=3pt]
+    \item \textbf{Mô hình hóa chuẩn xác bằng Mealy Machine:} Xây dựng lớp lõi \texttt{MealyMachine} thuần Python biểu diễn tường minh bộ 6 thành phần $(Q, \Sigma, \Omega, \delta, \lambda, q_0)$, kiểm tra chặt chẽ tính tất định và tính đầy đủ (totality) trên toàn bộ tích Đề-các $Q \times \Sigma$ ngay khi khởi tạo.
+    \item \textbf{Mô phỏng đầy đủ nghiệp vụ máy bán nước thực tế:} Tích hợp đầy đủ các thao tác nạp tiền theo mệnh giá, kiểm tra trần số dư tối đa, giữ tiền thừa sau khi mua để phục vụ mua nhiều món liên tiếp, xử lý trường hợp thiếu tiền hoặc hết hàng, hoàn tiền tại mọi mức số dư, cũng như cho phép cập nhật cấu hình và nạp thêm tồn kho ngay giữa phiên.
+    \item \textbf{Xây dựng công cụ trực quan hóa phục vụ giảng dạy:} Thiết kế giao diện web 6 tab đồng bộ theo thời gian thực với bảng chuyển trạng thái $(\delta, \lambda)$, đồ thị trạng thái SVG động (hỗ trợ 3 chế độ lọc cung), nhật ký bước chạy và 7 kịch bản mẫu minh họa các tình huống biên quan trọng.
+    \item \textbf{Đảm bảo tính đúng đắn bằng kiểm thử tự động và bất biến hệ thống:} Xây dựng bộ kiểm thử đơn vị, kiểm thử tích hợp REST API, kiểm thử giao diện và kiểm thử ngẫu nhiên (fuzzing) nhằm chứng minh hệ thống luôn bảo toàn tiền, bảo toàn tồn kho và giữ đồng bộ tuyệt đối giữa số dư với trạng thái Mealy.
+\end{enumerate}

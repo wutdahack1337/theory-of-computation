@@ -1,0 +1,59 @@
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{tikzpicture}[remember picture, overlay]
+        % Viền ngoài màu xanh đậm theo chuẩn báo cáo CT121
+        \draw[line width=3.0pt, color=blue!55!black]
+            ($(current page.north west) + (2.5cm,-2.0cm)$)
+            rectangle
+            ($(current page.south east) + (-2.0cm,2.0cm)$);
+        % Viền trong mảnh
+        \draw[line width=0.9pt, color=blue!55!black]
+            ($(current page.north west) + (2.68cm,-2.18cm)$)
+            rectangle
+            ($(current page.south east) + (-2.18cm,2.18cm)$);
+    \end{tikzpicture}
+
+    \begin{center}
+        \vspace*{-0.8cm}
+        {\fontsize{13}{17}\selectfont
+        \textbf{ĐẠI HỌC CẦN THƠ}\\
+        \textbf{TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}\\
+        \textbf{KHOA KHOA HỌC MÁY TÍNH}\par}
+
+        \vspace{0.7cm}
+        \includegraphics[width=2.6cm]{images/logo.png}
+
+        \vspace{0.7cm}
+        {\fontsize{13.5}{17}\selectfont
+        \textbf{BÁO CÁO HỌC PHẦN TIN HỌC LÝ THUYẾT (CT121)}\par}
+
+        \vspace{0.6cm}
+        {\fontsize{13}{16}\selectfont \textbf{ĐỀ TÀI 1:}\par}
+        \vspace{0.25cm}
+        {\fontsize{15}{21}\selectfont
+        \textbf{ỨNG DỤNG ÔTÔMAT HỮU HẠN TRONG THỰC TIỄN:}\\
+        \textbf{MÁY BÁN HÀNG TỰ ĐỘNG (MEALY MACHINE)}\par}
+
+        \vspace{1.0cm}
+        {\fontsize{13}{17}\selectfont
+        \textbf{GIẢNG VIÊN HƯỚNG DẪN: ThS. Phạm Xuân Hiền}\par}
+
+        \vspace{0.9cm}
+        {\fontsize{13.5}{17}\selectfont
+        \textbf{NHÓM 09}\\[0.2cm]
+        \textbf{SINH VIÊN THỰC HIỆN}\par}
+
+        \vspace{0.35cm}
+        {\fontsize{13}{18}\selectfont
+        \begin{tabular}{p{6.5cm} p{3.5cm}}
+            \textbf{Họ và tên} & \textbf{MSSV} \\
+            Trần Ngọc Hân & B2308355 \\
+            Trần Quang Minh & B2304069 \\
+        \end{tabular}\par}
+
+        \vspace{2.2cm}
+        {\fontsize{13}{17}\selectfont
+        HK1 2026--2027\\
+        \textbf{\textit{Cần Thơ, 12/2026}}\par}
+    \end{center}
+\end{titlepage}

@@ -1,0 +1,22 @@
+% Đảm bảo có dấu chấm cho tất cả các cấp độ mục lục
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsubsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftdotsep}{2}
+
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsecpagefont}{\normalfont}
+
+\cftsetindents{chapter}{0em}{1.8em}
+\cftsetindents{section}{1.8em}{2.4em}
+\cftsetindents{subsection}{4.2em}{3.0em}
+
+\setlength{\cftbeforechapskip}{0.6em}
+\setlength{\cftbeforesecskip}{0.3em}
+\setlength{\cftbeforesubsecskip}{0.15em}
+\setlength{\cftbeforetoctitleskip}{10pt}
+\setlength{\cftaftertoctitleskip}{20pt}
+
+\setcounter{tocdepth}{2}

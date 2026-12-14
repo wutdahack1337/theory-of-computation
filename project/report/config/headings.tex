@@ -1,0 +1,43 @@
+% Định nghĩa lại chapter
+\makeatletter
+\def\@makechapterhead#1{%
+  \vspace*{-20pt}%
+  {\parindent \z@ \raggedright
+    \reset@font
+    \fontsize{16pt}{20pt}\selectfont \bfseries \thechapter.\ #1\par\nobreak
+    \vskip 16\p@
+  }}
+\def\@makeschapterhead#1{%
+  \vspace*{-20pt}%
+  {\parindent \z@ \centering
+    \reset@font
+    \fontsize{16pt}{20pt}\selectfont \bfseries #1\par\nobreak
+    \vskip 16\p@
+  }}
+\makeatother
+
+% Định nghĩa lại section
+\makeatletter
+\renewcommand\section{\@startsection {section}{1}{\z@}%
+    {-12pt plus -2pt minus -2pt}%
+    {6pt plus 2pt minus 2pt}%
+    {\normalfont \fontsize{14pt}{17pt}\selectfont \bfseries \raggedright}}
+\makeatother
+
+\makeatletter
+\renewcommand\subsection{\@startsection {subsection}{2}{\z@}%
+  {-8pt plus -2pt minus -2pt}%
+  {4pt plus 2pt minus 2pt}%
+  {\normalfont \fontsize{13pt}{15pt}\selectfont \bfseries \itshape \raggedright}}
+\makeatother
+
+\makeatletter
+\renewcommand\subsubsection{\@startsection {subsubsection}{3}{\z@}%
+  {-8pt plus -2pt minus -2pt}%
+  {4pt plus 2pt minus 2pt}%
+  {\normalfont \fontsize{13pt}{15pt}\selectfont \itshape \raggedright}}
+\makeatother
+
+\renewcommand{\thechapter}{\arabic{chapter}}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}

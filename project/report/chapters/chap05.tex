@@ -1,0 +1,61 @@
+\chapter{KẾT QUẢ ĐẠT ĐƯỢC}
+
+\section{Tổng quan ứng dụng sau khi triển khai}
+
+Ứng dụng web mô phỏng máy bán hàng tự động đã được hoàn thiện và vận hành ổn định trên hai tiến trình tách biệt: Backend FastAPI phục vụ tại cổng \texttt{8000} (kèm tài liệu Swagger tự động tại \texttt{/docs}) và Frontend tĩnh phục vụ tại cổng \texttt{5500}.
+
+Khi người dùng thao tác nạp tiền, chọn nước hoặc hoàn tiền trên giao diện, mỗi yêu cầu được gửi tới Backend qua REST API, thực thi trên lõi \texttt{MealyMachine} và trả về kết quả tức thời. Ngay lập tức, giao diện cập nhật đồng bộ:
+\begin{itemize}[label={--}, itemsep=2pt]
+    \item Màn hình máy bán hàng hiển thị số dư mới, tồn kho còn lại và thông báo phản hồi phân màu theo nhóm mã đầu ra: xanh lá (\texttt{DISPENSE}), xanh dương (\texttt{COIN\_ACCEPTED}, \texttt{REFUNDED}), vàng (\texttt{INSUFFICIENT\_FUNDS}, \texttt{NO\_BALANCE\_TO\_REFUND}) và đỏ (\texttt{OUT\_OF\_STOCK}, \texttt{MAX\_BALANCE\_EXCEEDED}).
+    \item Đồ thị trạng thái SVG làm nổi bật đỉnh trạng thái hiện tại $q_{\text{current}}$ và tô màu cung chuyển vừa đi qua kèm nhãn $\sigma / \lambda$.
+    \item Bảng nhật ký bước chạy ghi nhận tuần tự số thứ tự bước, $q_{\text{trước}}$, ký hiệu vào $\sigma$, $q_{\text{sau}}$, mã đầu ra $\lambda$ và thông báo chi tiết.
+\end{itemize}
+
+\section{Minh họa trên 7 kịch bản nghiệp vụ điển hình}
+
+Để kiểm chứng sự khớp nhau giữa lý thuyết Mealy Machine và hành vi thực tế của máy bán hàng, Bảng \ref{tab:scenarios_result} tổng hợp diễn biến và kết quả thực thi trên toàn bộ 7 kịch bản mẫu được tích hợp sẵn trong hệ thống (\texttt{PRESET\_SCENARIOS} ở \texttt{backend/vending.py}).
+
+\begin{table}[H]
+\centering
+\caption{Kết quả thực thi 7 kịch bản nghiệp vụ điển hình trên hệ thống}
+\label{tab:scenarios_result}
+\renewcommand{\arraystretch}{1.35}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.4cm}|
+                 >{\raggedright\arraybackslash}p{4.3cm}|
+                 >{\raggedright\arraybackslash}p{6.1cm}|}
+\hline
+\textbf{Kịch bản} & \textbf{Chuỗi đầu vào ($\Sigma^*$)} & \textbf{Diễn biến trạng thái \& Đầu ra ($\lambda$)} \\
+\hline
+1. Mua vừa đủ tiền (\texttt{exact\_purchase}) & \texttt{COIN\_10K} $\to$ \texttt{BUY\_COCA} & \texttt{0k} $\xrightarrow{\text{COIN\_ACCEPTED}}$ \texttt{10k} $\xrightarrow{\text{DISPENSE(COCA)}}$ \texttt{0k}. Nhả Coca-Cola Zero, về sạch \texttt{0k}. \\
+\hline
+2. Mua khi dư tiền (\texttt{excess\_money}) & \texttt{COIN\_20K} $\to$ \texttt{BUY\_AQUAFINA} $\to$ \texttt{REFUND} & \texttt{0k} $\to$ \texttt{20k} $\xrightarrow{\text{DISPENSE(AQUAFINA)}}$ \texttt{10k} $\xrightarrow{\text{REFUNDED(10k)}}$ \texttt{0k}. Giữ \texttt{10k} sau khi mua, hoàn \texttt{10.000đ} khi bấm \texttt{REFUND}. \\
+\hline
+3. Mua nhiều món liên tiếp (\texttt{multi\_purchase}) & \texttt{COIN\_20K} $\to$ \texttt{COIN\_10K} $\to$ \texttt{BUY\_COCA} $\to$ \texttt{BUY\_AQUAFINA} $\to$ \texttt{REFUND} & Chuyển trạng thái liên tiếp: \texttt{0k} $\to$ \texttt{20k} $\to$ \texttt{30k} $\to$ \texttt{20k} $\to$ \texttt{10k} $\to$ \texttt{0k}. Mua 2 sản phẩm từ một lần nạp và hoàn \texttt{10.000đ} còn dư. \\
+\hline
+4. Thiếu tiền mua hàng (\texttt{insufficient\_funds}) & \texttt{COIN\_10K} $\to$ \texttt{BUY\_COFFEE} & \texttt{0k} $\to$ \texttt{10k} $\xrightarrow{\text{INSUFFICIENT\_FUNDS}}$ \texttt{10k}. Cung tự lặp tại \texttt{10k}, báo còn thiếu \texttt{10.000đ}. \\
+\hline
+5. Sản phẩm hết hàng (\texttt{out\_of\_stock}) & (Kho \texttt{COCA}=0) \texttt{COIN\_10K} $\to$ \texttt{BUY\_COCA} $\to$ \texttt{REFUND} & \texttt{0k} $\to$ \texttt{10k} $\xrightarrow{\text{OUT\_OF\_STOCK}}$ \texttt{10k} $\xrightarrow{\text{REFUNDED(10k)}}$ \texttt{0k}. Tự lặp tại \texttt{10k} khi chọn món hết hàng. \\
+\hline
+6. Nạp vượt trần 50k (\texttt{over\_max\_balance}) & \texttt{COIN\_20K} $\to$ \texttt{COIN\_20K} $\to$ \texttt{COIN\_20K} & \texttt{0k} $\to$ \texttt{20k} $\to$ \texttt{40k} $\xrightarrow{\text{MAX\_BALANCE\_EXCEEDED}}$ \texttt{40k}. Từ chối và trả lại tờ \texttt{20k} thứ 3, không làm mất tiền. \\
+\hline
+7. Hoàn tiền tại biên (\texttt{refund\_cases}) & \texttt{REFUND} $\to$ \texttt{COIN\_10K} $\to$ \texttt{REFUND} & Tại \texttt{0k}: xuất \texttt{NO\_BALANCE\_TO\_REFUND}; tại \texttt{10k}: xuất \texttt{REFUNDED(10k)} và về \texttt{0k}. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Kiểm thử tự động và kiểm chứng 4 bất biến hệ thống}
+
+Hệ thống được kiểm chứng toàn diện bằng cả hai bộ kiểm thử tự động ở Backend và Frontend. Kết quả thực thi thực tế đạt \textbf{27/27 ca kiểm thử thành công (100\%)}, cụ thể:
+\begin{itemize}[label={--}, itemsep=2pt]
+    \item \textbf{Backend (\texttt{python -m pytest -v}):} \textbf{19/19 tests đạt}, bao phủ kiểm thử đơn vị lõi \texttt{MealyMachine} (\texttt{test\_mealy.py}: 4 tests), kiểm thử nghiệp vụ và bất biến (\texttt{test\_vending.py}: 9 tests) và kiểm thử tích hợp FastAPI/CORS/kiểu dữ liệu (\texttt{test\_api.py}: 6 tests).
+    \item \textbf{Frontend (\texttt{node --test frontend/tests/*.mjs}):} \textbf{8/8 tests đạt}, kiểm tra hàm phân loại mã đầu ra, định dạng tiền VND, xây dựng payload cấu hình, trích xuất thông báo lỗi HTTP 422, bố trí tọa độ đỉnh SVG (với 5, 11 và 21 trạng thái không chồng lấn), bộ lọc cung đồ thị, hình học cung tự lặp và kiểm tra phòng chống XSS.
+\end{itemize}
+
+Đặc biệt, bài kiểm thử ngẫu nhiên (\texttt{test\_property\_fuzz\_all\_invariants} trong \texttt{test\_vending.py}) thực hiện \textbf{250 chuỗi} với \textbf{50 thao tác hỗn hợp} mỗi chuỗi (gồm \texttt{step}, \texttt{restock}, \texttt{reset}, \texttt{config}, \texttt{scenario} và \texttt{clear\_log}) để kiểm chứng liên tục 4 bất biến toán học sau mỗi bước:
+\begin{enumerate}[label=\arabic*., itemsep=2pt]
+    \item \textbf{Bất biến 1 -- Bảo toàn tiền tuyệt đối:} Tổng tiền khách đã đưa vào luôn bằng tổng của số dư hiện tại trong máy, doanh thu đã bán hàng, số tiền đã hoàn trả và số tiền bị từ chối do vượt trần.
+    \item \textbf{Bất biến 2 -- Bảo toàn tồn kho:} Với mọi mặt hàng, tồn kho ban đầu cộng tổng lượng nhập thêm (\texttt{restock}) luôn bằng tồn kho hiện tại cộng số lượng đã bán (và tồn kho luôn $\ge 0$).
+    \item \textbf{Bất biến 3 -- Đồng bộ Trạng thái và Số dư:} Trạng thái hiện tại của lõi Mealy luôn thỏa mãn \texttt{current\_state == f"\{balance // 1000\}k"} và $0 \le \text{balance} \le \text{max\_balance}$.
+    \item \textbf{Bất biến 4 -- Đồng bộ Hết hàng và Hàm xuất:} Với mọi sản phẩm đang bật, $\text{stock} == 0 \iff$ toàn bộ các ô tương ứng với $\sigma = \texttt{BUY\_<CODE>}$ trên tất cả các hàng trong bảng chuyển trạng thái đều xuất mã \texttt{OUT\_OF\_STOCK}.
+\end{enumerate}

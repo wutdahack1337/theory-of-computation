@@ -1,0 +1,96 @@
+\chapter{PHƯƠNG PHÁP THỰC HIỆN}
+
+\section{Cơ sở lý thuyết}
+
+\subsection{Từ Ôtômat nhận dạng (DFA/NFA) đến Ôtômat có hàm xuất}
+
+Trong chương trình học phần CT121 \cite{ct121_lecture,sipser2012}, một Ôtômat hữu hạn tất định (DFA) được định nghĩa bởi bộ năm thành phần:
+\begin{equation}
+    M_{\text{DFA}} = (Q, \Sigma, \delta, q_0, F)
+\end{equation}
+trong đó $Q$ là tập hữu hạn trạng thái, $\Sigma$ là bảng chữ cái đầu vào, $\delta: Q \times \Sigma \to Q$ là hàm chuyển trạng thái, $q_0 \in Q$ là trạng thái khởi đầu và $F \subseteq Q$ là tập trạng thái kết thúc. Mô hình này chỉ giải quyết bài toán \textit{nhận dạng} (Acceptor): kiểm tra xem một chuỗi $w \in \Sigma^*$ có thuộc ngôn ngữ $L(M)$ hay không dựa trên trạng thái cuối cùng sau khi đọc hết chuỗi.
+
+Tuy nhiên, trong các hệ thống tương tác và điều khiển thời gian thực như máy bán hàng tự động, bài toán đặt ra không phải là ``chuỗi đầu vào có hợp lệ hay không'', mà là ``tại mỗi thời điểm nhận một tín hiệu đầu vào $\sigma \in \Sigma$, hệ thống chuyển sang trạng thái nào và phải phát ra hành động điều khiển gì?''. Khi đó, tập trạng thái kết thúc $F$ không còn đủ để biểu diễn hành vi hệ thống; thay vào đó, mô hình cần bổ sung bảng chữ cái đầu ra $\Omega$ và hàm xuất $\lambda$.
+
+\subsection{Định nghĩa hình thức Mealy Machine}
+
+Theo G. H. Mealy \cite{mealy1955} và giáo trình lý thuyết tính toán \cite{hopcroft2006}, một \textbf{Mealy Machine} tất định đầy đủ được định nghĩa là bộ sáu thành phần:
+\begin{equation}
+    M = (Q, \Sigma, \Omega, \delta, \lambda, q_0)
+\end{equation}
+trong đó:
+\begin{itemize}[label={--}, itemsep=2pt]
+    \item $Q$: tập hữu hạn, khác rỗng các trạng thái.
+    \item $\Sigma$: tập hữu hạn, khác rỗng các ký hiệu đầu vào (bảng chữ cái vào).
+    \item $\Omega$: tập hữu hạn các ký hiệu đầu ra (bảng chữ cái ra).
+    \item $\delta: Q \times \Sigma \to Q$: hàm chuyển trạng thái toàn phần, xác định trạng thái kế tiếp $q' = \delta(q, \sigma)$ khi máy đang ở trạng thái $q$ và nhận ký hiệu $\sigma$.
+    \item $\lambda: Q \times \Sigma \to \Omega$: hàm xuất gắn với cặp $(q, \sigma)$, phát ra ký hiệu đầu ra $\omega = \lambda(q, \sigma)$ ngay trên cung chuyển trạng thái.
+    \item $q_0 \in Q$: trạng thái khởi đầu.
+\end{itemize}
+
+\subsection{So sánh DFA, Moore Machine và Mealy Machine cho bài toán máy bán hàng}
+
+Để làm rõ lý do lựa chọn Mealy Machine cho bài toán máy bán hàng tự động, Bảng \ref{tab:compare_automata} đối chiếu ba mô hình Ôtômat hữu hạn phổ biến.
+
+\begin{table}[H]
+\centering
+\caption{So sánh DFA, Moore Machine và Mealy Machine trong bài toán máy bán hàng}
+\label{tab:compare_automata}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.2cm}|
+                 >{\raggedright\arraybackslash}p{3.5cm}|
+                 >{\raggedright\arraybackslash}p{3.5cm}|
+                 >{\raggedright\arraybackslash}p{3.8cm}|}
+\hline
+\textbf{Tiêu chí} & \textbf{DFA / NFA} & \textbf{Moore Machine} & \textbf{Mealy Machine} \\
+\hline
+Thành phần hình thức & $(Q, \Sigma, \delta, q_0, F)$ & $(Q, \Sigma, \Omega, \delta, \lambda, q_0)$ & $(Q, \Sigma, \Omega, \delta, \lambda, q_0)$ \\
+\hline
+Cơ chế đầu ra & Chỉ trả về Chấp nhận / Từ chối theo $F$ & Hàm xuất $\lambda: Q \to \Omega$ phụ thuộc trạng thái $q$ & Hàm xuất $\lambda: Q \times \Sigma \to \Omega$ phụ thuộc $(q, \sigma)$ \\
+\hline
+Số lượng trạng thái cho máy bán nước & Không biểu diễn trực tiếp được đầu ra từng bước & Lớn hơn nhiều do phải tách trạng thái theo từng đầu ra (vd: phân biệt \texttt{10k} sau nạp xu với \texttt{10k} sau mua hàng hoặc báo hết hàng) & Tối giản: chỉ cần $Q = \{0\text{k}, 10\text{k}, \dots, \text{max}\}$ ứng với các mức số dư \\
+\hline
+Phản ứng khi hết hàng / vượt trần & Không có đầu ra phân biệt các loại lỗi & Cần thêm nhiều trạng thái lỗi riêng biệt & Cùng tự lặp tại $q$, phân biệt tức thời qua $\lambda(q, \sigma)$ trên cung \\
+\hline
+\end{tabular}
+\end{table}
+
+Như vậy, \textbf{Moore Machine} tuy có khả năng sinh đầu ra nhưng vì $\lambda$ chỉ phụ thuộc vào trạng thái $q$, cùng một mức số dư (chẳng hạn \texttt{10k}) sẽ phải nhân bản thành nhiều trạng thái khác nhau để phân biệt ``vừa nạp 10k'', ``vừa mua Coca còn dư 10k'', ``vừa bấm mua Cà phê bị thiếu tiền'' hay ``vừa bấm mua Coca nhưng hết hàng''. Ngược lại, \textbf{Mealy Machine} cho phép gắn đầu ra trực tiếp lên từng cung chuyển $\delta(q, \sigma)$, giữ không gian trạng thái $Q$ gọn nhẹ, tuyến tính theo hạn mức số dư và phản ánh chính xác bản chất phản hồi tức thời của máy bán hàng thực tế.
+
+Hình \ref{fig:mealy_mini} minh họa một phần đồ thị chuyển trạng thái Mealy Machine cho máy bán hàng với các mức số dư \texttt{0k}, \texttt{10k}, \texttt{20k} và nhãn cung dạng $\sigma / \lambda$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    >=Stealth,
+    shorten >=1pt,
+    node distance=4.2cm,
+    on grid,
+    auto,
+    state/.style={circle, draw=blue!60!black, fill=blue!5, thick, minimum size=1.15cm, font=\bfseries}
+]
+    \node[state, initial, initial text={$q_0$}] (q0) {\texttt{0k}};
+    \node[state, right=4.8cm of q0] (q10) {\texttt{10k}};
+    \node[state, right=4.8cm of q10] (q20) {\texttt{20k}};
+
+    \path[->]
+        (q0) edge[bend left=22] node[above, font=\scriptsize, align=center] {\texttt{COIN\_10K} /\\ \texttt{COIN\_ACCEPTED}} (q10)
+        (q10) edge[bend left=22] node[below, font=\scriptsize, align=center] {\texttt{BUY\_COCA} /\\ \texttt{DISPENSE(COCA)}} (q0)
+        (q10) edge[bend left=52] node[below, font=\scriptsize, align=center] {\texttt{REFUND} /\\ \texttt{REFUNDED(10k)}} (q0)
+        (q10) edge[bend left=22] node[above, font=\scriptsize, align=center] {\texttt{COIN\_10K} /\\ \texttt{COIN\_ACCEPTED}} (q20)
+        (q20) edge[bend left=22] node[below, font=\scriptsize, align=center] {\texttt{BUY\_COCA} /\\ \texttt{DISPENSE(COCA)}} (q10)
+        (q0) edge[bend left=48] node[above, font=\scriptsize, align=center] {\texttt{COIN\_20K} / \texttt{COIN\_ACCEPTED}} (q20)
+        (q20) edge[bend left=55] node[below, font=\scriptsize, align=center] {\texttt{BUY\_COFFEE} / \texttt{DISPENSE(COFFEE)}} (q0)
+        (q10) edge[loop above, looseness=6] node[above, font=\scriptsize, align=center] {\texttt{BUY\_COFFEE} /\\ \texttt{INSUFFICIENT\_FUNDS}} (q10);
+\end{tikzpicture}
+\caption{Minh họa một phần đồ thị chuyển trạng thái Mealy Machine cho máy bán hàng}
+\label{fig:mealy_mini}
+\end{figure}
+
+\section{Công cụ sử dụng}
+
+Hệ thống được xây dựng theo kiến trúc \textbf{tách biệt hoàn toàn Backend và Frontend} nhằm đảm bảo mã nguồn gọn nhẹ, dễ kiểm thử và thuận tiện cho việc trình bày, vấn đáp từng tầng:
+\begin{itemize}[label={--}, itemsep=2pt]
+    \item \textbf{Backend:} Sử dụng ngôn ngữ \textbf{Python 3} kết hợp framework \textbf{FastAPI} \cite{fastapi_docs} và \textbf{Pydantic v2} (kiểu \texttt{StrictInt} để ngăn ép kiểu ngầm định từ số thực hoặc boolean). Lõi Ôtômat được viết bằng Python thuần trong \texttt{backend/mealy.py} không phụ thuộc thư viện ngoài; tầng kiểm thử tự động sử dụng \textbf{pytest}.
+    \item \textbf{Frontend:} Sử dụng \textbf{HTML5}, \textbf{CSS3} và \textbf{JavaScript (ES Modules)} thuần không dùng framework. Đồ thị trạng thái được vẽ trực tiếp bằng \textbf{SVG} chuẩn W3C \cite{w3c_svg2} thông qua các hàm DOM an toàn (tránh \texttt{innerHTML} để phòng chống XSS). Giao diện giao tiếp với Backend qua \texttt{fetch()} và cấu hình CORS; kiểm thử Frontend sử dụng \textbf{Node.js built-in test runner} (\texttt{node --test}).
+\end{itemize}

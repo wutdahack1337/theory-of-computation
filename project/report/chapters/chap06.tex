@@ -1,0 +1,26 @@
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\section{Kết luận}
+
+Đề tài \textbf{``Ứng dụng Ôtômat hữu hạn trong thực tiễn: Máy bán hàng tự động (Mealy Machine)''} đã hoàn thành đầy đủ các mục tiêu đặt ra. Nhóm đã xây dựng thành công ứng dụng web mô phỏng máy bán hàng tự động dựa trên mô hình hình thức $M = (Q, \Sigma, \Omega, \delta, \lambda, q_0)$ với kiến trúc tách biệt hoàn toàn giữa Backend (Python/FastAPI) và Frontend (HTML/CSS/JS và SVG thuần).
+
+Ứng dụng không chỉ mô phỏng trọn vẹn các nghiệp vụ thực tế của máy bán hàng (nạp tiền nhiều mệnh giá, mua nhiều món liên tiếp giữ tiền thừa, xử lý thiếu tiền, hết hàng, vượt trần số dư, hoàn tiền, cấu hình lại và nạp kho giữa phiên) mà còn trực quan hóa rõ nét mối liên hệ giữa từng thao tác người dùng với bảng chuyển trạng thái và đồ thị Mealy SVG động. Bộ kiểm thử tự động đạt \textbf{27/27 tests} (19 Backend + 8 Frontend) cùng kiểm chứng fuzzing 250 chuỗi thao tác đã khẳng định tính đúng đắn của các bất biến bảo toàn tiền, bảo toàn tồn kho và đồng bộ trạng thái.
+
+\section{Hạn chế}
+
+Bên cạnh những kết quả đạt được, hệ thống hiện tại vẫn còn một số hạn chế nhất định:
+\begin{itemize}[label={--}, itemsep=2pt]
+    \item \textbf{Chưa mô hình hóa két tiền lẻ vật lý:} Khi khách hàng yêu cầu hoàn tiền (\texttt{REFUND}), hệ thống trả lại tổng số dư dưới dạng một giá trị số nguyên mà chưa theo dõi số lượng từng mệnh giá tiền có sẵn trong két thối để xử lý trường hợp két hết tiền lẻ.
+    \item \textbf{Lưu trữ trạng thái trong bộ nhớ (In-memory):} Trạng thái máy, tồn kho và lịch sử giao dịch hiện được lưu trên RAM của tiến trình Backend nên sẽ được khởi tạo lại khi khởi động lại máy chủ.
+    \item \textbf{Chỉ hỗ trợ đơn vị bước nhảy 10.000đ:} Không gian trạng thái $Q$ được rời rạc hóa theo bội số \texttt{STEP\_UNIT = 10000} nhằm giữ đồ thị SVG gọn gàng, chưa hỗ trợ các mệnh giá lẻ nhỏ hơn (như 1.000đ, 2.000đ, 5.000đ).
+\end{itemize}
+
+\section{Hướng phát triển}
+
+Từ nền tảng hiện tại, đề tài có thể được mở rộng theo bốn hướng thiết thực sau:
+\begin{enumerate}[label=\arabic*., itemsep=2pt]
+    \item \textbf{Tối ưu thối tiền theo két xu vật lý:} Bổ sung bộ đếm số lượng từng mệnh giá tiền trong két thối, kết hợp thuật toán Quy hoạch động hoặc Tham lam để tính phương án trả tiền thừa tối ưu và phát cảnh báo khi két thiếu tiền lẻ.
+    \item \textbf{Tích hợp thanh toán điện tử (QR / Ví điện tử / NFC):} Mở rộng bảng chữ cái đầu vào $\Sigma$ với các sự kiện thanh toán không tiền mặt, bổ sung trạng thái trung gian chờ xác thực giao dịch bất đồng bộ và cơ chế tự động hủy khi hết thời gian chờ (Timeout).
+    \item \textbf{Lưu trữ bền vững và giám sát thời gian thực:} Kết nối cơ sở dữ liệu (SQLite hoặc PostgreSQL) để lưu lịch sử giao dịch theo ca, thống kê doanh thu theo mặt hàng và đồng bộ trạng thái giữa nhiều màn hình qua WebSocket.
+    \item \textbf{Mở rộng thành bộ công cụ trợ giảng CT121:} Hỗ trợ xuất/nhập trực tiếp định dạng chuẩn JFLAP (\texttt{.jff}) và bổ sung thuật toán tự động chuyển đổi tương đương giữa mô hình Mealy Machine và Moore Machine ngay trên giao diện đồ thị.
+\end{enumerate}

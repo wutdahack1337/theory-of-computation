@@ -1,0 +1,142 @@
+\chapter{THIẾT KẾ VÀ CÀI ĐẶT}
+
+\section{Kiến trúc hệ thống và biểu diễn Mealy Machine}
+
+Hệ thống được tổ chức theo kiến trúc phân tách rõ ràng giữa \textbf{Backend} (Python/FastAPI) và \textbf{Frontend} (HTML/CSS/JS thuần), giao tiếp qua giao thức HTTP/JSON với cơ chế CORS. Hình \ref{fig:architecture} minh họa sơ đồ kiến trúc tổng thể và luồng dữ liệu giữa các mô-đun.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    >=Stealth,
+    box/.style={draw=blue!60!black, rounded corners=4pt, thick, fill=blue!4, minimum width=3.5cm, minimum height=1.2cm, align=center, font=\small},
+    grp/.style={draw=gray!70, dashed, rounded corners=6pt, inner sep=10pt}
+]
+    % Backend boxes
+    \node[box] (mealy) {\textbf{Lõi Mealy Machine}\\(\texttt{backend/mealy.py})};
+    \node[box, below=1.0cm of mealy] (vending) {\textbf{Domain Máy bán hàng}\\(\texttt{backend/vending.py})};
+    \node[box, below=1.0cm of vending] (api) {\textbf{FastAPI REST API}\\(\texttt{backend/api.py})};
+
+    % Frontend boxes
+    \node[box, right=3.5cm of api, fill=green!5, draw=green!50!black] (fapi) {\textbf{API Client (\texttt{fetch})}\\(\texttt{frontend/api.js})};
+    \node[box, above=1.0cm of fapi, fill=green!5, draw=green!50!black] (fapp) {\textbf{Bộ điều khiển 6 Tab}\\(\texttt{frontend/app.js})};
+    \node[box, above=1.0cm of fapp, fill=green!5, draw=green!50!black] (fgraph) {\textbf{Đồ thị SVG thuần}\\(\texttt{frontend/graph.js})};
+
+    \draw[->, thick] (vending) -- (mealy) node[midway, right, font=\scriptsize] {\texttt{step()}, \texttt{transition\_table()}};
+    \draw[->, thick] (api) -- (vending) node[midway, right, font=\scriptsize] {Điều phối nghiệp vụ};
+    \draw[<->, thick, blue!70!black] (api) -- (fapi) node[midway, above, font=\scriptsize, align=center] {HTTP / JSON\\(CORS, cổng 8000)};
+    \draw[->, thick] (fapi) -- (fapp);
+    \draw[->, thick] (fapp) -- (fgraph) node[midway, right, font=\scriptsize] {Vẽ cung $\delta / \lambda$};
+\end{tikzpicture}
+\caption{Kiến trúc tách biệt Backend -- Frontend của hệ thống}
+\label{fig:architecture}
+\end{figure}
+
+Mỗi thành phần trong bộ sáu $M = (Q, \Sigma, \Omega, \delta, \lambda, q_0)$ được biểu diễn tường minh trong mã nguồn như tóm tắt ở Bảng \ref{tab:mealy_repr}.
+
+\begin{table}[H]
+\centering
+\caption{Biểu diễn các thành phần của Mealy Machine trong chương trình}
+\label{tab:mealy_repr}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.2cm}|
+                 >{\raggedright\arraybackslash}p{10.6cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Biểu diễn trong chương trình (\texttt{mealy.py} \& \texttt{vending.py})} \\
+\hline
+Tập trạng thái $Q$ & Danh sách các nhãn mức số dư cách đều \texttt{STEP\_UNIT = 10000}: từ \texttt{"0k"} đến \texttt{f"\{max\_balance // 1000\}k"}. Mặc định \texttt{max\_balance = 50000} cho 6 trạng thái \texttt{\{0k, 10k, 20k, 30k, 40k, 50k\}}. \\
+\hline
+Bảng chữ cái vào $\Sigma$ & Hợp của ba nhóm ký hiệu: nạp tiền (\texttt{COIN\_10K}, \texttt{COIN\_20K}, \texttt{COIN\_50K} tùy cấu hình), chọn mua sản phẩm đang bật (\texttt{BUY\_<CODE>}), và hoàn tiền (\texttt{REFUND}). \\
+\hline
+Bảng chữ cái ra $\Omega$ & Tập 7 mã đầu ra \texttt{OUTPUT\_ALPHABET}: \texttt{COIN\_ACCEPTED}, \texttt{MAX\_BALANCE\_EXCEEDED}, \texttt{DISPENSE}, \texttt{INSUFFICIENT\_FUNDS}, \texttt{OUT\_OF\_STOCK}, \texttt{REFUNDED}, \texttt{NO\_BALANCE\_TO\_REFUND}, đóng gói trong lớp \texttt{MealyOutput}. \\
+\hline
+Hàm chuyển $\delta$ & Từ điển \texttt{transitions[(q, sigma)] -> q\_next}, kiểm tra đầy đủ trên mọi $(q, \sigma) \in Q \times \Sigma$ khi khởi tạo \texttt{MealyMachine}. \\
+\hline
+Hàm xuất $\lambda$ & Từ điển \texttt{outputs[(q, sigma)] -> MealyOutput}, chứa mã đầu ra, thông báo tiếng Việt và dữ liệu đi kèm (số tiền thiếu, tiền hoàn, mã sản phẩm nhả, số dư còn lại). \\
+\hline
+Trạng thái đầu $q_0$ & Cố định tại \texttt{"0k"} (số dư 0đ). \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Đặc tả miền nghiệp vụ và giao diện REST API}
+
+Lớp \texttt{VendingMachine} trong \texttt{backend/vending.py} quản lý cấu hình (\texttt{MachineConfig}, \texttt{ProductConfig}), số dư hiện tại, tồn kho từng mặt hàng và một thể hiện \texttt{MealyMachine} đồng bộ. Cấu hình mặc định gồm hạn mức tối đa \texttt{50.000đ}, hai mệnh giá \texttt{10.000đ} và \texttt{20.000đ}, cùng 3 sản phẩm: Nước suối Aquafina (\texttt{AQUAFINA}, giá \texttt{10.000đ}, tồn 5), Coca-Cola Zero (\texttt{COCA}, giá \texttt{10.000đ}, tồn 5) và Cà phê sữa (\texttt{COFFEE}, giá \texttt{20.000đ}, tồn 2).
+
+Hàm \texttt{\_validate\_config} kiểm tra chặt chẽ tính hợp lệ trước khi áp dụng: \texttt{max\_balance} phải là số nguyên bội số của \texttt{10.000đ} trong đoạn $[20.000\text{đ}, 100.000\text{đ}]$; danh sách mệnh giá không rỗng, không trùng lặp và thuộc tập $\{10000, 20000, 50000\}$; phải có ít nhất một sản phẩm đang bật (\texttt{enabled = True}); giá mỗi sản phẩm là bội số của \texttt{10.000đ} và không vượt quá \texttt{max\_balance}; tồn kho $\ge 0$.
+
+Tầng \texttt{backend/api.py} cung cấp 10 REST API endpoint phục vụ Frontend (Bảng \ref{tab:api_endpoints}), sử dụng kiểu \texttt{StrictInt} của Pydantic v2 để từ chối các dữ liệu sai kiểu (như \texttt{true/false} hoặc số thực) ngay ở tầng kiểm định đầu vào.
+
+\begin{table}[H]
+\centering
+\caption{Danh sách REST API của Backend (\texttt{backend/api.py})}
+\label{tab:api_endpoints}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.3cm}|
+                 >{\centering\arraybackslash}p{1.8cm}|
+                 >{\raggedright\arraybackslash}p{7.7cm}|}
+\hline
+\textbf{Endpoint} & \textbf{Phương thức} & \textbf{Chức năng chính} \\
+\hline
+\texttt{/api/state} & GET & Trả về trạng thái hiện tại, số dư, tồn kho, nhật ký và metadata của Mealy Machine. \\
+\hline
+\texttt{/api/step} & POST & Thực thi một ký hiệu $\sigma \in \Sigma$ và trả về bản ghi chuyển trạng thái cùng snapshot mới. \\
+\hline
+\texttt{/api/run-sequence} & POST & Chạy một chuỗi ký hiệu; hỗ trợ cờ \texttt{reset\_first} và chế độ chạy thử \texttt{dry\_run}. \\
+\hline
+\texttt{/api/reset} & POST & Đưa máy về trạng thái \texttt{0k}; tùy chọn \texttt{factory\_reset} để khôi phục cấu hình gốc. \\
+\hline
+\texttt{/api/clear-log} & POST & Xóa nhật ký bước chạy mà không làm thay đổi số dư hoặc tồn kho. \\
+\hline
+\texttt{/api/table} & GET & Xuất ma trận hàm chuyển $\delta$ và hàm xuất $\lambda$ cho bảng và đồ thị SVG. \\
+\hline
+\texttt{/api/config} & PUT & Kiểm định, cập nhật cấu hình máy và sinh lại \texttt{MealyMachine} tại \texttt{0k}. \\
+\hline
+\texttt{/api/restock} & POST & Nạp thêm tồn kho cho một mã sản phẩm hoặc tất cả (\texttt{ALL}) giữa phiên mà không mất số dư. \\
+\hline
+\texttt{/api/scenarios} & GET & Trả về danh sách 7 kịch bản minh họa dựng sẵn. \\
+\hline
+\texttt{/api/scenarios/\{id\}/load} & POST & Nạp cấu hình và tồn kho riêng của kịch bản được chọn để chạy thử. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Giải thuật sinh động Mealy Machine và các điểm kỹ thuật}
+
+Khác với máy trạng thái tĩnh, khi một sản phẩm bán hết cuối cùng (\texttt{prod.stock == 0}) hoặc khi người quản trị nạp thêm hàng (\texttt{restock}) giữa phiên, hàm xuất $\lambda(q, \texttt{BUY\_<CODE>})$ phải lập tức chuyển đổi tương ứng giữa \texttt{OUT\_OF\_STOCK} và \texttt{DISPENSE} / \texttt{INSUFFICIENT\_FUNDS}. Giải thuật sinh động \texttt{\_build\_mealy} và thực thi bước chạy \texttt{step} được mô tả trong Đoạn mã \ref{lst:build_mealy}.
+
+\begin{lstlisting}[language=Python, caption={Cơ chế sinh động bảng chuyển $(\delta, \lambda)$ và thực thi bước chạy trong \texttt{vending.py}}, label={lst:build_mealy}]
+def _build_mealy(self, current_state: str) -> MealyMachine:
+    states = [_state_label(b) for b in range(0, self.max_balance + STEP_UNIT, STEP_UNIT)]
+    # For each balance b and each input symbol sigma in Sigma:
+    # 1. COIN_<d>K: if b + denom <= max_balance -> (b + denom)k, COIN_ACCEPTED
+    #              else -> self-loop q, MAX_BALANCE_EXCEEDED
+    # 2. BUY_<prod>: if stock == 0 -> self-loop q, OUT_OF_STOCK
+    #                elif b < price -> self-loop q, INSUFFICIENT_FUNDS
+    #                else -> (b - price)k, DISPENSE
+    # 3. REFUND: if b == 0 -> 0k, NO_BALANCE_TO_REFUND
+    #            else -> 0k, REFUNDED(b)
+    machine = MealyMachine(states, alphabet, OUTPUT_ALPHABET, transitions, outputs, "0k")
+    machine.reset(current_state)  # Preserve balance state across mid-session rebuild
+    return machine
+\end{lstlisting}
+
+Trong quá trình cài đặt, ba vấn đề kỹ thuật quan trọng đã được xử lý triệt để:
+\begin{enumerate}[label=\arabic*., itemsep=2pt]
+    \item \textbf{Tái sinh máy trạng thái giữa phiên mà không mất số dư:} Khi thực thi \texttt{step()} và gặp đầu ra \texttt{DISPENSE}, nếu tồn kho sản phẩm vừa giảm về 0, hệ thống gọi \texttt{\_build\_mealy(current\_state=self.mealy.current\_state)}. Nhờ vậy, bảng chuyển và đồ thị SVG cập nhật ngay mọi cung \texttt{BUY\_<CODE>} sang \texttt{OUT\_OF\_STOCK} trong khi tiền thừa của khách vẫn được giữ nguyên.
+    \item \textbf{Cô lập hoàn toàn chế độ chạy thử (\texttt{dry\_run}):} Khi gọi \texttt{/api/run-sequence} với \texttt{dry\_run=True}, Backend tạo bản sao sâu bằng \texttt{copy.deepcopy(self)} để mô phỏng toàn bộ chuỗi ký hiệu, đảm bảo máy thật không bị thay đổi số dư, tồn kho hay nhật ký.
+    \item \textbf{Chống lỗi ép kiểu Python và kiểm tra chuỗi đầu vào nguyên tử:} Trong Python, \texttt{bool} là lớp con của \texttt{int} nên \texttt{isinstance(True, int)} trả về \texttt{True}. Do đó, mọi hàm kiểm định đều loại trừ tường minh \texttt{isinstance(val, bool)} kết hợp với \texttt{StrictInt} của Pydantic. Ngoài ra, \texttt{run\_sequence} và \texttt{MealyMachine.simulate} kiểm tra toàn bộ ký hiệu đầu vào trước khi thực thi để tránh thay đổi trạng thái dở dang khi gặp ký hiệu lỗi.
+\end{enumerate}
+
+\section{Giao diện người dùng và trực quan hóa đồ thị SVG}
+
+Giao diện web (\texttt{frontend/index.html}, \texttt{app.js}, \texttt{graph.js}) được thiết kế gồm thanh điều hướng 6 tab chức năng chính kết hợp với khung đồ thị trạng thái và nhật ký bước chạy (\texttt{panel-5}) hiển thị song song ở các tab tương tác (Tab 2, Tab 5 và Tab 6):
+\begin{itemize}[label={--}, itemsep=2pt]
+    \item \textbf{Tab 1 -- Hướng dẫn:} Tóm tắt mô hình Mealy Machine và hướng dẫn sử dụng các màn hình.
+    \item \textbf{Tab 2 -- Máy bán hàng:} Giao diện tương tác nạp tiền (\texttt{10k}, \texttt{20k}, \texttt{50k}), chọn mua từng sản phẩm kèm hiển thị giá/tồn kho và nút hoàn tiền (\texttt{REFUND}).
+    \item \textbf{Tab 3 -- Cấu hình:} Cho phép thay đổi hạn mức số dư tối đa, bật/tắt mệnh giá, thêm/chỉnh sửa giá và tồn kho sản phẩm, hoặc nạp thêm hàng (\texttt{restock}) giữa phiên.
+    \item \textbf{Tab 4 -- Bảng chuyển trạng thái:} Hiển thị đầy đủ ma trận $\delta(q, \sigma)$ và $\lambda(q, \sigma)$, đồng thời tô sáng hàng trạng thái hiện tại và ô vừa thực thi.
+    \item \textbf{Tab 5 -- Kiểm thử chuỗi:} Cho phép nhập chuỗi ký hiệu bất kỳ (phân tách bằng khoảng trắng hoặc dấu phẩy) để chạy toàn bộ hoặc chạy thử từng bước.
+    \item \textbf{Tab 6 -- Kịch bản mẫu:} Tích hợp 7 kịch bản thực tế dựng sẵn với khả năng nạp cấu hình và phát từng bước tự động.
+\end{itemize}
+
+Bộ vẽ đồ thị \texttt{frontend/graph.js} dựng trực tiếp đồ thị có hướng bằng các phần tử SVG (\texttt{createElementNS}) trong vùng nhìn \texttt{viewBox="0 0 620 380"}, bố trí các đỉnh trạng thái trên đường tròn đều bất kể số lượng trạng thái là 3, 6 hay 11 đỉnh. Người học có thể chuyển đổi giữa 3 chế độ hiển thị: \textbf{Chế độ gọn} (\texttt{compact} -- gộp các cung song song cùng cặp đỉnh), \textbf{Lọc theo ký hiệu $\sigma$} (\texttt{by\_symbol}) và \textbf{Tất cả cung} (\texttt{all}). Mọi chuỗi hiển thị trên DOM đều sử dụng \texttt{textContent} thay cho \texttt{innerHTML} nhằm phòng chống lỗ hổng XSS.

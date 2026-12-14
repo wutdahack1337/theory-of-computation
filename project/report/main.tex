@@ -1,0 +1,56 @@
+\documentclass[a4paper,oneside]{report}
+
+\input{config/public}
+\input{config/code-cell}
+\input{config/headings}
+\input{config/line-for-hand-writing}
+\input{config/lists}
+\input{config/page-setup}
+\input{config/refs}
+\input{config/tocs}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{green!40!black},
+  stringstyle=\color{orange!60!black},
+  tabsize=4,
+  showstringspaces=false,
+  captionpos=b
+}
+
+%-------------------------------------------------------------
+\begin{document}
+
+\fontsize{13pt}{16pt}\selectfont{
+\pagenumbering{gobble}
+\include{minor-pages/outer-cover}
+}
+
+\pagestyle{fancy}
+
+\pagenumbering{roman}
+\fontsize{13pt}{16pt}\selectfont{
+\include{minor-pages/tocs}
+\include{minor-pages/lsttabs}
+\include{minor-pages/lstfigs}
+\include{minor-pages/acronym}
+\include{minor-pages/work-division}
+
+\pagenumbering{arabic}
+\include{chapters/chap01}
+\include{chapters/chap02}
+\include{chapters/chap03}
+\include{chapters/chap04}
+\include{chapters/chap05}
+\include{chapters/chap06}
+
+\include{minor-pages/refs}
+}
+
+\end{document}
+%-------------------------------------------------------------
