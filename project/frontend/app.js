@@ -61,7 +61,7 @@ export function summarizeSequenceSteps(steps) {
 
 const ui = {
   activeTab: "1", state: null, table: null, scenarios: [],
-  tableGroupFilter: "all", graphMode: "compact", graphSymbolFilter: "",
+  graphMode: "compact", graphSymbolFilter: "",
   tab6: { queue: [], index: 0, rawLoaded: "", baseResetFirst: true, speed: 1, playing: false, timerId: null },
   tab7: { selectedId: "", loadedId: "", index: 0, speed: 1, playing: false, timerId: null },
 };
@@ -236,15 +236,7 @@ function renderTab3() {
 function renderTab4() {
   const box = $("tab-4");
   if (!box || !ui.table || !ui.state) return;
-  const tbl = ui.table, last = ui.state.last_step;
-  const cols = tbl.alphabet.filter((s) =>
-    ui.tableGroupFilter === "coin" ? s.startsWith("COIN_") : ui.tableGroupFilter === "buy" ? s.startsWith("BUY_") : ui.tableGroupFilter === "refund" ? s === "REFUND" : true
-  );
-
-  const filterSel = h("select", { value: ui.tableGroupFilter, onChange: (e) => { ui.tableGroupFilter = e.target.value; renderTab4(); } },
-    ...[["all", "Tất cả ký hiệu Σ"], ["coin", "Chỉ nhóm Nạp xu"], ["buy", "Chỉ nhóm Mua hàng"], ["refund", "Chỉ Hoàn tiền"]]
-      .map(([v, label]) => h("option", { value: v, selected: ui.tableGroupFilter === v }, label))
-  );
+  const tbl = ui.table, last = ui.state.last_step, cols = tbl.alphabet;
 
   const bodyRows = tbl.rows.map((row) => h("tr", { className: row.is_current ? "active-row" : "" },
     h("td", {}, h("strong", {}, `${row.is_start ? "→ " : ""}${row.state}`)),
@@ -254,7 +246,7 @@ function renderTab4() {
     })
   ));
 
-  box.replaceChildren(card("Bảng chuyển trạng thái δ(q, σ) & đầu ra λ(q, σ)", div("flex-row graph-controls", h("span", {}, "Lọc cột:"), filterSel),
+  box.replaceChildren(card("Bảng chuyển trạng thái δ(q, σ) & đầu ra λ(q, σ)", null,
     h("div", { className: "table-scroll", style: "max-height:520px" },
       h("table", { className: "data-table" },
         h("thead", {}, h("tr", {}, h("th", {}, "Trạng thái q"), ...cols.map((s) => h("th", {}, s)))),
